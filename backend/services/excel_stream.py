@@ -53,16 +53,27 @@ def main():
                     rels = ET.fromstring(z.read('xl/_rels/workbook.xml.rels'))
                     rel_map = {r.attrib.get('Id'): r.attrib.get('Target') for r in rels}
                     sheets = wb.findall('{http://schemas.openxmlformats.org/spreadsheetml/2006/main}sheets/{http://schemas.openxmlformats.org/spreadsheetml/2006/main}sheet')
+                    # Cek apakah ada sheet yang secara khusus bernama 'Raw Data' / '数据源' (seperti file Feishu resmi)
+                    has_raw_named = any(
+                        ('raw data' in s.attrib.get('name', '').lower() or '数据源' in s.attrib.get('name', ''))
+                        for s in sheets
+                    )
+
                     for s in sheets:
                         sname = s.attrib.get('name', '')
                         rId = s.attrib.get('{http://schemas.openxmlformats.org/officeDocument/2006/relationships}id')
                         target = rel_map.get(rId, '')
                         full_target = 'xl/' + target if not target.startswith('xl/') else target
                         if full_target in z.namelist():
-                            # Include sheets that contain waybill inventory data (1 sheet, 2 sheets, 3 sheets, etc.)
-                            # Skip lookup/structure sheets like '干线架构', '网点资料查询', '支线网点架构'
-                            if len(sheets) == 1 or not any(x in sname for x in ['架构', '查询', '资料']):
-                                raw_sheets.append((sname, full_target))
+                            if has_raw_named:
+                                # Jika ada sheet 'Raw Data' / '数据源', HANYA baca sheet tersebut!
+                                # Abaikan seluruh sheet referensi/struktur seperti '干线架构', '网点资料查询', '支线网点架构', dll.
+                                if 'raw data' in sname.lower() or '数据源' in sname:
+                                    raw_sheets.append((sname, full_target))
+                            else:
+                                # Jika tidak ada nama 'raw data', ambil sheet data utama dan abaikan sheet pembantu/summary
+                                if len(sheets) == 1 or not any(x in sname.lower() for x in ['架构', '查询', '资料', 'summary', 'pivot', 'panduan', 'cover']):
+                                    raw_sheets.append((sname, full_target))
                 except Exception as ex:
                     sys.stderr.write(f"Warning parsing workbook.xml: {ex}\n")
 
