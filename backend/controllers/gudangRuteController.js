@@ -2307,18 +2307,30 @@ async function instantDbEnrich(req, res) {
 }
 
 // Standalone 3-Sheet Search & Export Tool (17 Columns only)
+let cachedCariDropdowns = null;
+let lastCariDropdownsFetch = 0;
+const CARI_DROPDOWNS_TTL = 30 * 60 * 1000; // 30 mins
+
 async function getCariDropdowns(req, res) {
   try {
-    const [gwRows] = await db.query('SELECT DISTINCT gw_tujuan FROM gudang_rute_inventory WHERE gw_tujuan IS NOT NULL AND gw_tujuan != "" ORDER BY gw_tujuan ASC LIMIT 150');
+    const now = Date.now();
+    if (cachedCariDropdowns && (now - lastCariDropdownsFetch < CARI_DROPDOWNS_TTL)) {
+      return res.json(cachedCariDropdowns);
+    }
+
+    const [gwRows] = await db.query('SELECT DISTINCT gw_tujuan FROM gudang_rute_inventory WHERE gw_tujuan IS NOT NULL AND gw_tujuan != "" ORDER BY gw_tujuan ASC LIMIT 200');
     const [stRows] = await db.query('SELECT DISTINCT status_simpan FROM gudang_rute_inventory WHERE status_simpan IS NOT NULL AND status_simpan != "" ORDER BY status_simpan ASC LIMIT 50');
     const [totRow] = await db.query('SELECT COUNT(*) as total FROM gudang_rute_inventory');
 
-    res.json({
+    cachedCariDropdowns = {
       success: true,
       totalRows: totRow[0]?.total || 0,
       gateways: gwRows.map(r => r.gw_tujuan),
       statuses: stRows.map(r => r.status_simpan)
-    });
+    };
+    lastCariDropdownsFetch = now;
+
+    res.json(cachedCariDropdowns);
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
   }
