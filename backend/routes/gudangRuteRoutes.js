@@ -54,6 +54,10 @@ router.post('/instant-db-enrich', authMiddleware, gudangRuteController.instantDb
 
 // Dedicated 3-Sheet Search & Export Tool (Direct Desktop Access)
 router.get('/cari-dropdowns', gudangRuteController.getCariDropdowns);
+router.get('/cari-latest-file', gudangRuteController.getCariLatestFile);
+router.get('/cari-import-status', gudangRuteController.getImportStatus);
+router.post('/cari-import-latest', gudangRuteController.importExcelData);
+router.post('/cari-upload-import', upload.single('file'), gudangRuteController.uploadFileGudangData);
 router.post('/cari-3-sheet', gudangRuteController.cari3Sheet);
 router.post('/export-3-sheet', gudangRuteController.export3Sheet);
 

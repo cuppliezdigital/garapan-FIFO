@@ -59,7 +59,10 @@ def main():
                         target = rel_map.get(rId, '')
                         full_target = 'xl/' + target if not target.startswith('xl/') else target
                         if full_target in z.namelist():
-                            raw_sheets.append((sname, full_target))
+                            # Include sheets that contain waybill inventory data (1 sheet, 2 sheets, 3 sheets, etc.)
+                            # Skip lookup/structure sheets like '干线架构', '网点资料查询', '支线网点架构'
+                            if len(sheets) == 1 or not any(x in sname for x in ['架构', '查询', '资料']):
+                                raw_sheets.append((sname, full_target))
                 except Exception as ex:
                     sys.stderr.write(f"Warning parsing workbook.xml: {ex}\n")
 

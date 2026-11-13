@@ -265,7 +265,7 @@ async function importExcelData(req, res) {
     return res.status(409).json({ success: false, message: 'Proses impor sedang berjalan, harap tunggu hingga selesai.' });
   }
 
-  const { filterGw = 'ALL', manualPath = null } = req.body || {};
+  const { filterGw = 'ALL', manualPath = null, mode = 'merge' } = req.body || {};
   let targetPath = manualPath;
   let targetFile = null;
 
@@ -318,6 +318,14 @@ async function importExcelData(req, res) {
   // Background execution
   (async () => {
     const startTime = Date.now();
+    if (mode === 'replace') {
+      try {
+        await db.query('TRUNCATE TABLE gudang_rute_inventory');
+        console.log('[importExcelData] TRUNCATE gudang_rute_inventory berhasil untuk mode Replace.');
+      } catch (err) {
+        console.warn('[importExcelData] Truncate warning:', err.message);
+      }
+    }
     const scriptPath = path.join(__dirname, '..', 'services', 'excel_stream.py');
     const py = spawn('python', ['-u', scriptPath, targetPath, filterGw, batchTime], {
       env: { ...process.env, PYTHONIOENCODING: 'utf-8' }
@@ -2316,68 +2324,222 @@ async function getCariDropdowns(req, res) {
   }
 }
 
+// Dedicated 3-Sheet Search, Filter across all 17 columns & Export
+function build3SheetConditions(body) {
+  const {
+    q = '',
+    waybills = '',
+    tanggal_simpan = '',
+    holding_gw = '',
+    status_simpan = 'ALL',
+    berat_min = '',
+    berat_max = '',
+    volume_min = '',
+    volume_max = '',
+    is_dfod = 'ALL',
+    tgl_buka = '',
+    outlet_asal = '',
+    tgl_tiba = '',
+    next_stop = '',
+    gw_asal = '',
+    gw_tujuan = 'ALL',
+    outlet_tujuan = '',
+    frekuensi_kirim = '',
+    durasi_min = '',
+    durasi_max = '',
+    is_problem = 'ALL'
+  } = body || {};
+
+  const conditions = ['1=1'];
+  const params = [];
+
+  // 1. Global quick search (searches across all text/varchar columns)
+  if (q && q.trim()) {
+    const term = `%${q.trim()}%`;
+    conditions.push(`(
+      g.waybill LIKE ? OR
+      g.holding_gw LIKE ? OR
+      g.status_simpan LIKE ? OR
+      g.outlet_asal LIKE ? OR
+      g.next_stop LIKE ? OR
+      g.gw_asal LIKE ? OR
+      g.gw_tujuan LIKE ? OR
+      g.outlet_tujuan LIKE ? OR
+      g.tanggal_simpan LIKE ? OR
+      g.tgl_buka LIKE ? OR
+      g.tgl_tiba LIKE ? OR
+      g.is_dfod LIKE ? OR
+      g.is_problem LIKE ?
+    )`);
+    params.push(term, term, term, term, term, term, term, term, term, term, term, term, term);
+  }
+
+  // 2. Waybill filter (supports multi-paste or single prefix/wildcard)
+  if (waybills && waybills.trim()) {
+    const tokens = waybills.split(/[\r\n,;\s]+/).map(s => s.trim().replace(/[^a-zA-Z0-9*]/g, '')).filter(Boolean);
+    if (tokens.length === 1) {
+      const raw = tokens[0];
+      if (raw.includes('*')) {
+        conditions.push('g.waybill LIKE ?');
+        params.push(raw.replace(/\*/g, '%'));
+      } else {
+        conditions.push('(g.waybill = ? OR g.waybill LIKE ?)');
+        params.push(raw, `${raw}%`);
+      }
+    } else if (tokens.length > 1) {
+      conditions.push('g.waybill IN (?)');
+      params.push(tokens.slice(0, 1000));
+    }
+  }
+
+  // 3. Tanggal simpan
+  if (tanggal_simpan && tanggal_simpan.trim()) {
+    conditions.push('g.tanggal_simpan LIKE ?');
+    params.push(`%${tanggal_simpan.trim()}%`);
+  }
+
+  // 4. Holding GW / Outlet PJ
+  if (holding_gw && holding_gw.trim() && holding_gw !== 'ALL') {
+    conditions.push('g.holding_gw LIKE ?');
+    params.push(`%${holding_gw.trim()}%`);
+  }
+
+  // 5. Status simpan
+  if (status_simpan && status_simpan !== 'ALL') {
+    conditions.push('g.status_simpan = ?');
+    params.push(status_simpan.trim());
+  }
+
+  // 6. Berat (kg)
+  if (berat_min !== '' && !isNaN(Number(berat_min))) {
+    conditions.push('g.berat >= ?');
+    params.push(Number(berat_min));
+  }
+  if (berat_max !== '' && !isNaN(Number(berat_max))) {
+    conditions.push('g.berat <= ?');
+    params.push(Number(berat_max));
+  }
+
+  // 7. Volume (m3)
+  if (volume_min !== '' && !isNaN(Number(volume_min))) {
+    conditions.push('g.volume >= ?');
+    params.push(Number(volume_min));
+  }
+  if (volume_max !== '' && !isNaN(Number(volume_max))) {
+    conditions.push('g.volume <= ?');
+    params.push(Number(volume_max));
+  }
+
+  // 8. DFOD
+  if (is_dfod && is_dfod !== 'ALL') {
+    conditions.push('(g.is_dfod = ? OR g.is_dfod LIKE ?)');
+    params.push(is_dfod.trim(), `%${is_dfod.trim()}%`);
+  }
+
+  // 9. Tanggal Buka Waybill
+  if (tgl_buka && tgl_buka.trim()) {
+    conditions.push('g.tgl_buka LIKE ?');
+    params.push(`%${tgl_buka.trim()}%`);
+  }
+
+  // 10. Outlet Pembuka Waybill
+  if (outlet_asal && outlet_asal.trim()) {
+    conditions.push('g.outlet_asal LIKE ?');
+    params.push(`%${outlet_asal.trim()}%`);
+  }
+
+  // 11. Tanggal Tiba
+  if (tgl_tiba && tgl_tiba.trim()) {
+    conditions.push('g.tgl_tiba LIKE ?');
+    params.push(`%${tgl_tiba.trim()}%`);
+  }
+
+  // 12. Next Stop
+  if (next_stop && next_stop.trim()) {
+    conditions.push('g.next_stop LIKE ?');
+    params.push(`%${next_stop.trim()}%`);
+  }
+
+  // 13. Gateway Asal
+  if (gw_asal && gw_asal.trim()) {
+    conditions.push('g.gw_asal LIKE ?');
+    params.push(`%${gw_asal.trim()}%`);
+  }
+
+  // 14. Gateway Tujuan
+  if (gw_tujuan && gw_tujuan !== 'ALL') {
+    conditions.push('g.gw_tujuan = ?');
+    params.push(gw_tujuan.trim());
+  }
+
+  // 15. Outlet Tujuan
+  if (outlet_tujuan && outlet_tujuan.trim()) {
+    conditions.push('g.outlet_tujuan LIKE ?');
+    params.push(`%${outlet_tujuan.trim()}%`);
+  }
+
+  // 16. Frekuensi Kirim
+  if (frekuensi_kirim !== '' && !isNaN(Number(frekuensi_kirim))) {
+    conditions.push('g.frekuensi_kirim = ?');
+    params.push(Number(frekuensi_kirim));
+  }
+
+  // 17. Durasi Jam
+  if (durasi_min !== '' && !isNaN(Number(durasi_min))) {
+    conditions.push('g.durasi_jam >= ?');
+    params.push(Number(durasi_min));
+  }
+  if (durasi_max !== '' && !isNaN(Number(durasi_max))) {
+    conditions.push('g.durasi_jam <= ?');
+    params.push(Number(durasi_max));
+  }
+
+  // 18. Bermasalah (is_problem)
+  if (is_problem && is_problem !== 'ALL') {
+    conditions.push('(g.is_problem = ? OR g.is_problem LIKE ?)');
+    params.push(is_problem.trim(), `%${is_problem.trim()}%`);
+  }
+
+  return { whereClause: conditions.join(' AND '), params };
+}
+
+async function getCariLatestFile(req, res) {
+  try {
+    const file = findLatestExcelFile();
+    const [cntRes] = await db.query('SELECT COUNT(*) as total FROM gudang_rute_inventory');
+    res.json({
+      success: true,
+      file,
+      currentTotal: cntRes[0]?.total || 0,
+      isImporting,
+      progress: importProgress
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+}
+
 async function cari3Sheet(req, res) {
   try {
     const {
-      waybills = '',
-      gw_tujuan = 'ALL',
-      status_simpan = 'ALL',
-      durasi_min = '',
-      durasi_max = '',
-      sortBy = 'durasi_jam',
-      sortDir = 'DESC',
       page = 1,
-      limit = 50
+      limit = 50,
+      sortBy = 'durasi_jam',
+      sortDir = 'DESC'
     } = req.body || {};
 
     const pageNum = Math.max(1, parseInt(page, 10) || 1);
     const limitNum = Math.min(500, Math.max(1, parseInt(limit, 10) || 50));
     const offset = (pageNum - 1) * limitNum;
 
-    const conditions = ['1=1'];
-    const params = [];
+    const { whereClause, params } = build3SheetConditions(req.body);
 
-    // Parse waybills (single, comma, newline, or space)
-    if (waybills && waybills.trim()) {
-      const tokens = waybills.split(/[\r\n,;\s]+/).map(s => s.trim().replace(/[^a-zA-Z0-9*]/g, '')).filter(Boolean);
-      if (tokens.length === 1) {
-        const raw = tokens[0];
-        if (raw.includes('*')) {
-          conditions.push('g.waybill LIKE ?');
-          params.push(raw.replace(/\*/g, '%'));
-        } else {
-          conditions.push('(g.waybill = ? OR g.waybill LIKE ?)');
-          params.push(raw, `${raw}%`);
-        }
-      } else if (tokens.length > 1) {
-        conditions.push('g.waybill IN (?)');
-        params.push(tokens.slice(0, 1000));
-      }
-    }
-
-    if (gw_tujuan && gw_tujuan !== 'ALL') {
-      conditions.push('g.gw_tujuan = ?');
-      params.push(gw_tujuan);
-    }
-
-    if (status_simpan && status_simpan !== 'ALL') {
-      conditions.push('g.status_simpan = ?');
-      params.push(status_simpan);
-    }
-
-    if (durasi_min !== '' && !isNaN(Number(durasi_min))) {
-      conditions.push('g.durasi_jam >= ?');
-      params.push(Number(durasi_min));
-    }
-
-    if (durasi_max !== '' && !isNaN(Number(durasi_max))) {
-      conditions.push('g.durasi_jam <= ?');
-      params.push(Number(durasi_max));
-    }
-
-    const whereClause = conditions.join(' AND ');
-
-    const allowedSort = ['durasi_jam', 'tanggal_simpan', 'berat', 'volume', 'waybill', 'gw_tujuan', 'id'];
+    const allowedSort = [
+      'waybill', 'tanggal_simpan', 'holding_gw', 'status_simpan',
+      'berat', 'volume', 'is_dfod', 'tgl_buka', 'outlet_asal',
+      'tgl_tiba', 'next_stop', 'gw_asal', 'gw_tujuan', 'outlet_tujuan',
+      'frekuensi_kirim', 'durasi_jam', 'is_problem', 'id'
+    ];
     const safeSort = allowedSort.includes(sortBy) ? sortBy : 'durasi_jam';
     const safeDir = String(sortDir).toUpperCase() === 'ASC' ? 'ASC' : 'DESC';
 
@@ -2425,52 +2587,18 @@ async function cari3Sheet(req, res) {
 async function export3Sheet(req, res) {
   try {
     const {
-      waybills = '',
-      gw_tujuan = 'ALL',
-      status_simpan = 'ALL',
-      durasi_min = '',
-      durasi_max = '',
       sortBy = 'durasi_jam',
       sortDir = 'DESC'
     } = req.body || {};
 
-    const conditions = ['1=1'];
-    const params = [];
+    const { whereClause, params } = build3SheetConditions(req.body);
 
-    if (waybills && waybills.trim()) {
-      const tokens = waybills.split(/[\r\n,;\s]+/).map(s => s.trim().replace(/[^a-zA-Z0-9*]/g, '')).filter(Boolean);
-      if (tokens.length === 1) {
-        const raw = tokens[0];
-        conditions.push('(g.waybill = ? OR g.waybill LIKE ?)');
-        params.push(raw, `${raw}%`);
-      } else if (tokens.length > 1) {
-        conditions.push('g.waybill IN (?)');
-        params.push(tokens.slice(0, 1000));
-      }
-    }
-
-    if (gw_tujuan && gw_tujuan !== 'ALL') {
-      conditions.push('g.gw_tujuan = ?');
-      params.push(gw_tujuan);
-    }
-
-    if (status_simpan && status_simpan !== 'ALL') {
-      conditions.push('g.status_simpan = ?');
-      params.push(status_simpan);
-    }
-
-    if (durasi_min !== '' && !isNaN(Number(durasi_min))) {
-      conditions.push('g.durasi_jam >= ?');
-      params.push(Number(durasi_min));
-    }
-
-    if (durasi_max !== '' && !isNaN(Number(durasi_max))) {
-      conditions.push('g.durasi_jam <= ?');
-      params.push(Number(durasi_max));
-    }
-
-    const whereClause = conditions.join(' AND ');
-    const allowedSort = ['durasi_jam', 'tanggal_simpan', 'berat', 'volume', 'waybill', 'gw_tujuan', 'id'];
+    const allowedSort = [
+      'waybill', 'tanggal_simpan', 'holding_gw', 'status_simpan',
+      'berat', 'volume', 'is_dfod', 'tgl_buka', 'outlet_asal',
+      'tgl_tiba', 'next_stop', 'gw_asal', 'gw_tujuan', 'outlet_tujuan',
+      'frekuensi_kirim', 'durasi_jam', 'is_problem', 'id'
+    ];
     const safeSort = allowedSort.includes(sortBy) ? sortBy : 'durasi_jam';
     const safeDir = String(sortDir).toUpperCase() === 'ASC' ? 'ASC' : 'DESC';
 
@@ -2530,6 +2658,7 @@ module.exports = {
   instantDbEnrich,
   uploadFileGudangData,
   getCariDropdowns,
+  getCariLatestFile,
   cari3Sheet,
   export3Sheet
 };

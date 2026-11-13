@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Alat Pencarian &amp; Sortir 3 Sheet (J&amp;T Cargo)</title>
+  <title>Alat Pencarian &amp; Sortir Multi-Sheet (J&amp;T Cargo 17 Kolom)</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -22,6 +22,7 @@
       --cyan-light: #38bdf8;
       --amber: #f59e0b;
       --rose: #f43f5e;
+      --purple: #8b5cf6;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -37,12 +38,12 @@
     }
 
     .container {
-      max-width: 1600px;
+      max-width: 1750px;
       margin: 0 auto;
       width: 100%;
       display: flex;
       flex-direction: column;
-      gap: 18px;
+      gap: 16px;
     }
 
     /* HEADER */
@@ -50,12 +51,12 @@
       background: linear-gradient(135deg, rgba(15, 23, 42, 0.95), rgba(30, 41, 59, 0.85));
       border: 1px solid var(--border-emerald);
       border-radius: 16px;
-      padding: 20px 26px;
+      padding: 18px 24px;
       display: flex;
       justify-content: space-between;
       align-items: center;
       flex-wrap: wrap;
-      gap: 16px;
+      gap: 14px;
       box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
     }
 
@@ -89,9 +90,16 @@
     }
 
     .header-subtitle {
-      font-size: 0.84rem;
+      font-size: 0.82rem;
       color: var(--text-muted);
-      margin-top: 4px;
+      margin-top: 3px;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
     }
 
     .badge-count {
@@ -108,94 +116,166 @@
       gap: 8px;
     }
 
-    /* SEARCH FORM CARD */
+    .btn-header-import {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-weight: 700;
+      padding: 8px 16px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, #8b5cf6, #7c3aed);
+      border: 1px solid rgba(167, 139, 250, 0.4);
+      color: #fff;
+      font-size: 0.82rem;
+      cursor: pointer;
+      box-shadow: 0 4px 14px rgba(139, 92, 246, 0.35);
+      transition: all 0.2s ease;
+    }
+    .btn-header-import:hover { filter: brightness(1.1); transform: translateY(-1px); }
+
+    /* SEARCH CARD */
     .search-card {
       background: var(--bg-card);
       border: 1px solid var(--border-color);
       border-radius: 16px;
-      padding: 22px 24px;
+      padding: 20px 22px;
       display: flex;
       flex-direction: column;
-      gap: 18px;
+      gap: 16px;
       box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
     }
 
-    .form-grid {
-      display: grid;
-      grid-template-columns: 2fr 1fr 1fr 1fr;
-      gap: 16px;
-      align-items: flex-start;
+    /* GLOBAL QUICK SEARCH BAR */
+    .global-search-box {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      position: relative;
     }
 
-    @media (max-width: 1024px) {
-      .form-grid { grid-template-columns: 1fr; }
+    .global-search-input {
+      flex: 1;
+      padding: 12px 16px 12px 42px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      border-radius: 10px;
+      background: #060b14;
+      color: #f8fafc;
+      border: 1.5px solid rgba(56, 189, 248, 0.4);
+      outline: none;
+      transition: all 0.2s ease;
+    }
+    .global-search-input:focus {
+      border-color: #38bdf8;
+      box-shadow: 0 0 16px rgba(56, 189, 248, 0.3);
+    }
+
+    .search-icon-inside {
+      position: absolute;
+      left: 14px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 1.1rem;
+      color: #94a3b8;
+      pointer-events: none;
+    }
+
+    /* FILTER ACCORDION TOGGLE */
+    .filter-toggle-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-top: 6px;
+      border-top: 1px solid rgba(148, 163, 184, 0.12);
+    }
+
+    .btn-toggle-filters {
+      background: none;
+      border: none;
+      color: #38bdf8;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 8px;
+      border-radius: 6px;
+    }
+    .btn-toggle-filters:hover { background: rgba(56, 189, 248, 0.1); }
+
+    /* SPECIFIC FILTERS GRID */
+    .filters-drawer {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
+      padding: 14px;
+      background: rgba(15, 23, 42, 0.6);
+      border: 1px solid rgba(148, 163, 184, 0.15);
+      border-radius: 12px;
+    }
+
+    .drawer-col-full {
+      grid-column: 1 / -1;
     }
 
     .input-group label {
       display: block;
-      font-size: 0.78rem;
+      font-size: 0.74rem;
       font-weight: 700;
       color: #cbd5e1;
-      margin-bottom: 6px;
+      margin-bottom: 5px;
       text-transform: uppercase;
       letter-spacing: 0.04em;
     }
 
     .input-textarea {
       width: 100%;
-      height: 90px;
-      padding: 10px 14px;
+      height: 75px;
+      padding: 8px 12px;
       font-family: 'JetBrains Mono', monospace;
-      font-size: 0.82rem;
-      line-height: 1.5;
+      font-size: 0.8rem;
+      line-height: 1.4;
       background: #060b14;
       color: #f1f5f9;
       border: 1px solid rgba(52, 211, 153, 0.4);
-      border-radius: 10px;
+      border-radius: 8px;
       resize: vertical;
       outline: none;
-      transition: all 0.2s ease;
     }
+    .input-textarea:focus { border-color: var(--emerald-light); }
 
-    .input-textarea:focus {
-      border-color: var(--emerald-light);
-      box-shadow: 0 0 12px rgba(16, 185, 129, 0.3);
-    }
-
-    .select-input, .number-input {
+    .text-input, .select-input, .number-input {
       width: 100%;
-      padding: 10px 12px;
-      font-size: 0.85rem;
+      padding: 8px 11px;
+      font-size: 0.82rem;
       font-weight: 600;
-      border-radius: 8px;
+      border-radius: 7px;
       background: #060b14;
       color: #f8fafc;
       border: 1px solid rgba(148, 163, 184, 0.25);
       outline: none;
     }
+    .text-input:focus, .select-input:focus, .number-input:focus { border-color: var(--cyan-light); }
 
-    .select-input:focus, .number-input:focus {
-      border-color: var(--cyan-light);
-    }
-
+    /* ACTION BAR */
     .action-bar {
       display: flex;
       justify-content: space-between;
       align-items: center;
       flex-wrap: wrap;
       gap: 12px;
-      padding-top: 10px;
-      border-top: 1px solid rgba(148, 163, 184, 0.12);
+      padding-top: 6px;
     }
 
     .btn {
       display: inline-flex;
       align-items: center;
       gap: 8px;
-      font-size: 0.88rem;
+      font-size: 0.85rem;
       font-weight: 700;
-      padding: 10px 22px;
-      border-radius: 9px;
+      padding: 9px 20px;
+      border-radius: 8px;
       border: none;
       cursor: pointer;
       transition: all 0.2s ease;
@@ -205,14 +285,14 @@
     .btn-search {
       background: linear-gradient(135deg, #10b981, #059669);
       color: #fff;
-      box-shadow: 0 4px 16px rgba(16, 185, 129, 0.4);
+      box-shadow: 0 4px 14px rgba(16, 185, 129, 0.35);
     }
     .btn-search:hover { filter: brightness(1.1); transform: translateY(-1px); }
 
     .btn-export {
       background: linear-gradient(135deg, #0284c7, #0369a1);
       color: #fff;
-      box-shadow: 0 4px 16px rgba(2, 132, 199, 0.35);
+      box-shadow: 0 4px 14px rgba(2, 132, 199, 0.35);
     }
     .btn-export:hover { filter: brightness(1.1); transform: translateY(-1px); }
 
@@ -235,25 +315,27 @@
     }
 
     .table-header-info {
-      padding: 14px 20px;
+      padding: 12px 18px;
       background: rgba(15, 23, 42, 0.95);
       border-bottom: 1px solid rgba(148, 163, 184, 0.15);
       display: flex;
       justify-content: space-between;
       align-items: center;
-      font-size: 0.84rem;
+      font-size: 0.82rem;
       color: #cbd5e1;
+      flex-wrap: wrap;
+      gap: 10px;
     }
 
     .table-container {
       overflow-x: auto;
-      max-height: 65vh;
+      max-height: 62vh;
     }
 
     table {
       width: 100%;
       border-collapse: collapse;
-      font-size: 0.8rem;
+      font-size: 0.78rem;
       text-align: left;
       white-space: nowrap;
     }
@@ -263,26 +345,27 @@
       top: 0;
       background: #0f172a;
       color: #94a3b8;
-      font-size: 0.72rem;
+      font-size: 0.7rem;
       text-transform: uppercase;
-      letter-spacing: 0.05em;
-      padding: 12px 14px;
+      letter-spacing: 0.04em;
+      padding: 10px 12px;
       border-bottom: 2px solid rgba(56, 189, 248, 0.3);
       cursor: pointer;
       user-select: none;
+      transition: background 0.15s ease, color 0.15s ease;
     }
-
-    thead th:hover { color: #38bdf8; }
+    thead th:hover { background: #1e293b; color: #38bdf8; }
+    thead th.sorted-asc::after { content: " ▲"; color: #38bdf8; }
+    thead th.sorted-desc::after { content: " ▼"; color: #38bdf8; }
 
     tbody tr {
       border-bottom: 1px solid rgba(148, 163, 184, 0.08);
       transition: background 0.15s ease;
     }
-
     tbody tr:hover { background: rgba(56, 189, 248, 0.06); }
 
     tbody td {
-      padding: 10px 14px;
+      padding: 9px 12px;
       color: #e2e8f0;
     }
 
@@ -304,7 +387,7 @@
 
     /* PAGINATION */
     .pagination-bar {
-      padding: 14px 20px;
+      padding: 12px 18px;
       background: rgba(15, 23, 42, 0.95);
       border-top: 1px solid rgba(148, 163, 184, 0.15);
       display: flex;
@@ -312,17 +395,17 @@
       align-items: center;
       flex-wrap: wrap;
       gap: 12px;
-      font-size: 0.84rem;
+      font-size: 0.82rem;
       color: var(--text-muted);
     }
 
     .page-btn {
-      padding: 6px 14px;
+      padding: 5px 12px;
       border-radius: 6px;
       background: rgba(148, 163, 184, 0.1);
       border: 1px solid rgba(148, 163, 184, 0.2);
       color: #cbd5e1;
-      font-size: 0.8rem;
+      font-size: 0.78rem;
       font-weight: 600;
       cursor: pointer;
     }
@@ -331,14 +414,102 @@
 
     .spinner {
       display: inline-block;
-      width: 18px;
-      height: 18px;
-      border: 3px solid rgba(255,255,255,0.3);
+      width: 16px;
+      height: 16px;
+      border: 2px solid rgba(255,255,255,0.3);
       border-top-color: #fff;
       border-radius: 50%;
       animation: spin 0.7s linear infinite;
     }
     @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* MODAL IMPOR */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.75);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 9999;
+      padding: 20px;
+    }
+
+    .modal-box {
+      background: #0f172a;
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      border-radius: 16px;
+      width: 100%;
+      max-width: 680px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .modal-header {
+      padding: 18px 24px;
+      background: rgba(30, 41, 59, 0.6);
+      border-bottom: 1px solid rgba(148, 163, 184, 0.15);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .modal-body {
+      padding: 22px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .import-card-detected {
+      padding: 14px 18px;
+      border-radius: 12px;
+      background: rgba(14, 165, 233, 0.1);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .dropzone {
+      border: 2px dashed rgba(56, 189, 248, 0.35);
+      border-radius: 12px;
+      padding: 26px 20px;
+      text-align: center;
+      background: rgba(15, 23, 42, 0.4);
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .dropzone:hover, .dropzone.dragover {
+      border-color: #38bdf8;
+      background: rgba(56, 189, 248, 0.08);
+    }
+
+    .progress-box {
+      padding: 14px 18px;
+      border-radius: 10px;
+      background: rgba(30, 41, 59, 0.5);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .progress-bar-bg {
+      height: 8px;
+      border-radius: 4px;
+      background: rgba(255, 255, 255, 0.1);
+      overflow: hidden;
+    }
+    .progress-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #38bdf8, #34d399);
+      transition: width 0.3s ease;
+    }
   </style>
 </head>
 <body>
@@ -350,38 +521,64 @@
         <div class="header-icon">🔍</div>
         <div>
           <h1 class="header-title">
-            <span>Alat Pencarian &amp; Sortir 3 Sheet</span>
+            <span>Alat Pencarian &amp; Sortir Multi-Sheet</span>
             <span style="font-size: 0.7rem; font-weight: 700; padding: 3px 8px; border-radius: 5px; background: #059669; color: #fff;">17 Kolom Resmi</span>
           </h1>
-          <p class="header-subtitle">Mencari &amp; menyaring langsung menembus Sheet 1, Sheet 2, dan Sheet 3 (File Feishu 455 MB).</p>
+          <p class="header-subtitle">Mencari &amp; menyaring di seluruh 17 kolom data menembus 1, 2, atau 3 Sheet (File Feishu 455 MB).</p>
         </div>
       </div>
-      <div>
+      <div class="header-actions">
         <span class="badge-count" id="statBadge">
           <span style="width: 8px; height: 8px; border-radius: 50%; background: #34d399; box-shadow: 0 0 8px #34d399;"></span>
           <span id="statTotalRows">Memuat data...</span>
         </span>
+        <button type="button" class="btn-header-import" onclick="openImportModal()">
+          <span>📤 Impor / Update File Baru</span>
+        </button>
       </div>
     </header>
 
     <!-- SEARCH & FILTER FORM -->
     <section class="search-card">
-      <div class="form-grid">
-        <!-- 1. INPUT WAYBILL (MULTI-PASTE) -->
-        <div class="input-group">
-          <label>🎯 Tempel / Ketik Nomor Waybill (Bisa Banyak)</label>
-          <textarea id="inputWaybills" class="input-textarea" placeholder="Paste nomor resi di sini (1 nomor atau 500 nomor per baris/spasi)...&#10;Contoh:&#10;201722194823&#10;570650352709"></textarea>
+      <!-- 1. GLOBAL QUICK SEARCH (MENCARI DI SELURUH 17 KOLOM) -->
+      <div class="global-search-box">
+        <span class="search-icon-inside">🔍</span>
+        <input type="text" id="inputGlobalQ" class="global-search-input" placeholder="Ketik kata kunci apa saja (Cari di semua 17 kolom: nama gateway, resi, tanggal, outlet, status, DFOD, dll)..." onkeydown="if(event.key==='Enter') lakukanPencarian(1);" />
+        <button type="button" class="btn btn-search" onclick="lakukanPencarian(1)">
+          <span id="btnCariText">🔍 Cari Sekarang</span>
+        </button>
+      </div>
+
+      <!-- FILTER TOGGLE BAR -->
+      <div class="filter-toggle-bar">
+        <button type="button" class="btn-toggle-filters" onclick="toggleDrawerFilters()">
+          <span id="drawerToggleIcon">▼</span>
+          <span id="drawerToggleText">Tampilkan Filter Spesifik per Kolom (17 Kolom Lengkap)</span>
+        </button>
+        <span style="font-size: 0.78rem; color: #94a3b8;">Bisa isi satu kolom atau gabungkan beberapa kolom</span>
+      </div>
+
+      <!-- SPECIFIC 17-COLUMN FILTERS DRAWER (COLLAPSIBLE) -->
+      <div id="filtersDrawer" class="filters-drawer" style="display: none;">
+        <!-- WAYBILL (MULTI-PASTE) -->
+        <div class="input-group drawer-col-full">
+          <label>🎯 Tempel / Ketik Nomor Waybill (Bisa Banyak Resi Sekaligus)</label>
+          <textarea id="inputWaybills" class="input-textarea" placeholder="Paste nomor resi di sini (1 nomor atau ratusan resi dipisah enter/koma/spasi)..."></textarea>
         </div>
 
-        <!-- 2. GATEWAY TUJUAN -->
+        <!-- 1. TANGGAL SIMPAN -->
         <div class="input-group">
-          <label>📍 Gateway Tujuan</label>
-          <select id="selectGwTujuan" class="select-input">
-            <option value="ALL">🌐 Semua Gateway</option>
-          </select>
+          <label>📅 Tanggal Simpan Gudang</label>
+          <input type="text" id="filterTglSimpan" class="text-input" placeholder="Contoh: 2026-11-13" />
         </div>
 
-        <!-- 3. STATUS SIMPAN GUDANG -->
+        <!-- 2. HOLDING GW / OUTLET PENANGGUNGJAWAB -->
+        <div class="input-group">
+          <label>🏢 Outlet Penanggungjawab</label>
+          <input type="text" id="filterHoldingGw" class="text-input" placeholder="Ketik kode/nama outlet PJ..." />
+        </div>
+
+        <!-- 3. STATUS SIMPAN -->
         <div class="input-group">
           <label>📦 Status Simpan Gudang</label>
           <select id="selectStatusSimpan" class="select-input">
@@ -389,25 +586,118 @@
           </select>
         </div>
 
-        <!-- 4. DURASI SIMPAN JAM -->
+        <!-- 4. BERAT (KG) -->
         <div class="input-group">
-          <label>⏱️ Durasi Simpan (Min Jam)</label>
-          <div style="display: flex; gap: 8px; align-items: center;">
-            <input type="number" id="inputDurasiMin" class="number-input" placeholder="Min (jam)" />
+          <label>⚖️ Berat Biaya (kg)</label>
+          <div style="display: flex; gap: 6px; align-items: center;">
+            <input type="number" id="filterBeratMin" class="number-input" placeholder="Min kg" step="0.1" />
             <span style="color: #64748b;">-</span>
-            <input type="number" id="inputDurasiMax" class="number-input" placeholder="Max" />
+            <input type="number" id="filterBeratMax" class="number-input" placeholder="Max kg" step="0.1" />
           </div>
+        </div>
+
+        <!-- 5. VOLUME (M3) -->
+        <div class="input-group">
+          <label>📐 Volume (m³)</label>
+          <div style="display: flex; gap: 6px; align-items: center;">
+            <input type="number" id="filterVolumeMin" class="number-input" placeholder="Min m³" step="0.001" />
+            <span style="color: #64748b;">-</span>
+            <input type="number" id="filterVolumeMax" class="number-input" placeholder="Max m³" step="0.001" />
+          </div>
+        </div>
+
+        <!-- 6. DFOD -->
+        <div class="input-group">
+          <label>💳 Apakah DFOD</label>
+          <select id="selectDfod" class="select-input">
+            <option value="ALL">Semua (DFOD &amp; Non)</option>
+            <option value="ya">Ya (DFOD)</option>
+            <option value="tidak">Tidak (Non DFOD)</option>
+          </select>
+        </div>
+
+        <!-- 7. WAKTU BUKA WAYBILL -->
+        <div class="input-group">
+          <label>🕒 Waktu Buka Waybill</label>
+          <input type="text" id="filterTglBuka" class="text-input" placeholder="Contoh: 2026-11 atau tgl..." />
+        </div>
+
+        <!-- 8. OUTLET PEMBUKA -->
+        <div class="input-group">
+          <label>🏪 Outlet Pembuka Waybill</label>
+          <input type="text" id="filterOutletAsal" class="text-input" placeholder="Nama/kode outlet buka..." />
+        </div>
+
+        <!-- 9. WAKTU KEDATANGAN -->
+        <div class="input-group">
+          <label>⏱️ Waktu Kedatangan</label>
+          <input type="text" id="filterTglTiba" class="text-input" placeholder="Tgl kedatangan..." />
+        </div>
+
+        <!-- 10. NEXT STOP -->
+        <div class="input-group">
+          <label>🛑 Rute Selanjutnya (Next Stop)</label>
+          <input type="text" id="filterNextStop" class="text-input" placeholder="Next stop..." />
+        </div>
+
+        <!-- 11. GATEWAY ASAL -->
+        <div class="input-group">
+          <label>🛫 Gateway Asal</label>
+          <input type="text" id="filterGwAsal" class="text-input" placeholder="Gateway asal..." />
+        </div>
+
+        <!-- 12. GATEWAY TUJUAN -->
+        <div class="input-group">
+          <label>📍 Gateway Tujuan</label>
+          <select id="selectGwTujuan" class="select-input">
+            <option value="ALL">🌐 Semua Gateway</option>
+          </select>
+        </div>
+
+        <!-- 13. OUTLET TUJUAN -->
+        <div class="input-group">
+          <label>🎯 Outlet Tujuan</label>
+          <input type="text" id="filterOutletTujuan" class="text-input" placeholder="Outlet tujuan..." />
+        </div>
+
+        <!-- 14. FREKUENSI PENGIRIMAN -->
+        <div class="input-group">
+          <label>🔄 Frekuensi Kirim</label>
+          <input type="number" id="filterFreq" class="number-input" placeholder="Min frekuensi..." />
+        </div>
+
+        <!-- 15. DURASI SIMPAN JAM -->
+        <div class="input-group">
+          <label>⏱️ Durasi Simpan (Jam)</label>
+          <div style="display: flex; gap: 6px; align-items: center;">
+            <input type="number" id="inputDurasiMin" class="number-input" placeholder="Min jam" />
+            <span style="color: #64748b;">-</span>
+            <input type="number" id="inputDurasiMax" class="number-input" placeholder="Max jam" />
+          </div>
+        </div>
+
+        <!-- 16. BERMASALAH -->
+        <div class="input-group">
+          <label>⚠️ Scan Paket Bermasalah</label>
+          <select id="selectProblem" class="select-input">
+            <option value="ALL">Semua Paket</option>
+            <option value="ya">Bermasalah (Ya)</option>
+            <option value="tidak">Normal (Tidak)</option>
+          </select>
         </div>
       </div>
 
       <!-- ACTION BUTTONS -->
       <div class="action-bar">
-        <div style="display: flex; gap: 10px;">
-          <button type="button" class="btn btn-search" id="btnCari" onclick="lakukanPencarian(1)">
-            <span id="btnCariText">🔍 Cari Sekarang</span>
+        <div style="display: flex; gap: 10px; align-items: center;">
+          <button type="button" class="btn btn-search" id="btnCariBawah" onclick="lakukanPencarian(1)">
+            <span>🔍 Cari Sekarang</span>
           </button>
           <button type="button" class="btn btn-export" id="btnExport" onclick="unduhExcel()">
             <span>📥 Export ke Excel (.xlsx)</span>
+          </button>
+          <button type="button" class="btn btn-reset" onclick="resetForm()">
+            <span>🔄 Reset Filter</span>
           </button>
         </div>
 
@@ -419,12 +709,11 @@
               <option value="durasi_jam|ASC">Durasi Jam (Terbaru &raquo; Lama)</option>
               <option value="tanggal_simpan|DESC">Tanggal Simpan (Terbaru)</option>
               <option value="berat|DESC">Berat Terbesar</option>
+              <option value="volume|DESC">Volume Terbesar</option>
+              <option value="gw_tujuan|ASC">Gateway Tujuan (A-Z)</option>
               <option value="waybill|ASC">Nomor Waybill (A-Z)</option>
             </select>
           </label>
-          <button type="button" class="btn btn-reset" onclick="resetForm()">
-            <span>🔄 Reset</span>
-          </button>
         </div>
       </div>
     </section>
@@ -437,7 +726,7 @@
           <span id="labelLatency" style="color: #34d399; font-family: monospace; font-size: 0.8rem; margin-left: 8px;"></span>
         </div>
         <div style="font-size: 0.78rem; color: #94a3b8;">
-          Menampilkan 17 kolom resmi J&amp;T Cargo
+          💡 <i>Klik pada judul kolom mana saja untuk mengurutkan (A-Z / Z-A)</i>
         </div>
       </div>
 
@@ -446,29 +735,29 @@
           <thead>
             <tr>
               <th style="width: 45px; text-align: center;">No.</th>
-              <th>运单号<br>Nomor Waybill</th>
-              <th>库存日期<br>Tanggal Simpan</th>
-              <th>库存部门<br>Outlet PJ</th>
-              <th>库存状态<br>Status Simpan</th>
-              <th style="text-align: right;">实际重量<br>Berat (kg)</th>
-              <th style="text-align: right;">体积<br>Volume (m3)</th>
-              <th style="text-align: center;">是否到付<br>DFOD</th>
-              <th>开单日期<br>Waktu Buka</th>
-              <th>开单网点<br>Outlet Buka</th>
-              <th>到达日期<br>Waktu Tiba</th>
-              <th>路由下一站<br>Next Stop</th>
-              <th>始发分拨<br>GW Asal</th>
-              <th>目的分拨<br>GW Tujuan</th>
-              <th>目的网点<br>Outlet Tujuan</th>
-              <th style="text-align: center;">派件次数<br>Frekuensi</th>
-              <th style="text-align: center;">库存时长(小时)<br>Durasi (Jam)</th>
-              <th style="text-align: center;">是否上报问题件<br>Bermasalah</th>
+              <th onclick="sortTableByCol('waybill')">运单号<br>Nomor Waybill</th>
+              <th onclick="sortTableByCol('tanggal_simpan')">库存日期<br>Tanggal Simpan</th>
+              <th onclick="sortTableByCol('holding_gw')">库存部门<br>Outlet PJ</th>
+              <th onclick="sortTableByCol('status_simpan')">库存状态<br>Status Simpan</th>
+              <th onclick="sortTableByCol('berat')" style="text-align: right;">实际重量<br>Berat (kg)</th>
+              <th onclick="sortTableByCol('volume')" style="text-align: right;">体积<br>Volume (m3)</th>
+              <th onclick="sortTableByCol('is_dfod')" style="text-align: center;">是否到付<br>DFOD</th>
+              <th onclick="sortTableByCol('tgl_buka')">开单日期<br>Waktu Buka</th>
+              <th onclick="sortTableByCol('outlet_asal')">开单网点<br>Outlet Buka</th>
+              <th onclick="sortTableByCol('tgl_tiba')">到达日期<br>Waktu Tiba</th>
+              <th onclick="sortTableByCol('next_stop')">路由下一站<br>Next Stop</th>
+              <th onclick="sortTableByCol('gw_asal')">始发分拨<br>GW Asal</th>
+              <th onclick="sortTableByCol('gw_tujuan')">目的分拨<br>GW Tujuan</th>
+              <th onclick="sortTableByCol('outlet_tujuan')">目的网点<br>Outlet Tujuan</th>
+              <th onclick="sortTableByCol('frekuensi_kirim')" style="text-align: center;">派件次数<br>Frekuensi</th>
+              <th onclick="sortTableByCol('durasi_jam')" style="text-align: center;">库存时长(小时)<br>Durasi (Jam)</th>
+              <th onclick="sortTableByCol('is_problem')" style="text-align: center;">是否上报问题件<br>Bermasalah</th>
             </tr>
           </thead>
           <tbody id="tbodyHasil">
             <tr>
               <td colspan="18" style="text-align: center; padding: 50px 15px; color: #94a3b8;">
-                Silakan ketik/paste nomor waybill atau pilih filter Gateway, lalu klik <b>[ 🔍 Cari Sekarang ]</b>.
+                Sedang memuat data...
               </td>
             </tr>
           </tbody>
@@ -479,6 +768,12 @@
       <div class="pagination-bar">
         <div id="paginationSummary">Halaman 1 dari 1</div>
         <div style="display: flex; gap: 8px; align-items: center;">
+          <select id="selectPageLimit" class="select-input" onchange="changeLimit(this.value)" style="width: auto; padding: 4px 8px; font-size: 0.78rem;">
+            <option value="50" selected>50 baris / hal</option>
+            <option value="100">100 baris / hal</option>
+            <option value="200">200 baris / hal</option>
+            <option value="500">500 baris / hal</option>
+          </select>
           <button type="button" class="page-btn" id="btnPrev" onclick="gantiHalaman(-1)" disabled>&laquo; Prev</button>
           <span id="pageBadge" style="font-weight: 700; color: #38bdf8;">1</span>
           <button type="button" class="page-btn" id="btnNext" onclick="gantiHalaman(1)" disabled>Next &raquo;</button>
@@ -487,14 +782,97 @@
     </section>
   </div>
 
+  <!-- MODAL IMPOR / UPDATE FILE BARU -->
+  <div id="modalImport" class="modal-backdrop">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 style="font-size: 1.15rem; font-weight: 700; color: #f8fafc; display: flex; align-items: center; gap: 8px;">
+          <span>📤</span>
+          <span>Impor / Perbarui Data File Excel</span>
+        </h3>
+        <button type="button" onclick="closeImportModal()" style="background: none; border: none; font-size: 1.3rem; color: #94a3b8; cursor: pointer;">✕</button>
+      </div>
+
+      <div class="modal-body">
+        <!-- MODE IMPOR -->
+        <div style="display: flex; gap: 12px; background: rgba(30, 41, 59, 0.4); padding: 12px 14px; border-radius: 10px; border: 1px solid rgba(148, 163, 184, 0.15);">
+          <label style="display: flex; align-items: center; gap: 6px; font-size: 0.84rem; cursor: pointer; color: #38bdf8; font-weight: 600;">
+            <input type="radio" name="importModeRadio" value="replace" checked />
+            <span>🔵 Ganti Total (Refresh Stok Baru)</span>
+          </label>
+          <label style="display: flex; align-items: center; gap: 6px; font-size: 0.84rem; cursor: pointer; color: #34d399; font-weight: 600;">
+            <input type="radio" name="importModeRadio" value="merge" />
+            <span>🟢 Gabung / Update (Merge)</span>
+          </label>
+        </div>
+
+        <!-- DETEKSI OTOMATIS DARI DOWNLOADS -->
+        <div id="boxDetectedFile" class="import-card-detected">
+          <div style="display: flex; justify-content: space-between; align-items: center;">
+            <span style="font-weight: 700; font-size: 0.85rem; color: #38bdf8;">⚡ File Terbaru Terdeteksi di Downloads:</span>
+            <span id="detectedFileSize" style="font-size: 0.78rem; color: #94a3b8; font-family: monospace;">-</span>
+          </div>
+          <div id="detectedFileName" style="font-size: 0.84rem; color: #f8fafc; font-family: 'JetBrains Mono', monospace; word-break: break-all;">Memeriksa folder Downloads...</div>
+          <div style="margin-top: 8px;">
+            <button type="button" class="btn btn-search" id="btnImportDownloads" onclick="mulaiImporDownloads()" style="width: 100%; justify-content: center;">
+              <span>⚡ Mulai Impor File Ini Sekarang</span>
+            </button>
+          </div>
+        </div>
+
+        <div style="text-align: center; color: #64748b; font-size: 0.8rem; font-weight: 700;">ATAU</div>
+
+        <!-- UPLOAD MANUAL / DRAG AND DROP -->
+        <div class="dropzone" id="dropzoneExcel" onclick="document.getElementById('inputExcelFile').click()">
+          <input type="file" id="inputExcelFile" accept=".xlsx" style="display: none;" onchange="handleFilePicked(this.files)" />
+          <div style="font-size: 2rem; margin-bottom: 6px;">📁</div>
+          <div style="font-weight: 700; font-size: 0.9rem; color: #f8fafc;">Pilih File Excel dari Komputer (Atau Drag &amp; Drop)</div>
+          <div style="font-size: 0.78rem; color: #94a3b8; margin-top: 4px;">Mendukung file Excel dengan <b>1 Sheet, 2 Sheet, maupun 3 Sheet</b> sekaligus</div>
+        </div>
+
+        <!-- PROGRESS BOX -->
+        <div id="boxProgress" class="progress-box">
+          <div style="display: flex; justify-content: space-between; align-items: center; font-size: 0.82rem;">
+            <span id="progressLabel" style="font-weight: 700; color: #38bdf8;">Mengimpor data streaming...</span>
+            <span id="progressPercent" style="font-family: monospace; font-weight: 700; color: #34d399;">0%</span>
+          </div>
+          <div class="progress-bar-bg">
+            <div id="progressBarFill" class="progress-bar-fill"></div>
+          </div>
+          <div id="progressMessage" style="font-size: 0.76rem; color: #94a3b8; font-family: monospace;">Menyiapkan...</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <script>
     let appState = {
       page: 1,
       limit: 50,
       totalPages: 1,
       totalRows: 0,
-      isLoading: false
+      isLoading: false,
+      sortBy: 'durasi_jam',
+      sortDir: 'DESC'
     };
+
+    let importPollTimer = null;
+
+    // Toggle Specific Filters Drawer
+    function toggleDrawerFilters() {
+      const drawer = document.getElementById('filtersDrawer');
+      const icon = document.getElementById('drawerToggleIcon');
+      const text = document.getElementById('drawerToggleText');
+      if (drawer.style.display === 'none') {
+        drawer.style.display = 'grid';
+        icon.textContent = '▲';
+        text.textContent = 'Sembunyikan Filter Spesifik per Kolom';
+      } else {
+        drawer.style.display = 'none';
+        icon.textContent = '▼';
+        text.textContent = 'Tampilkan Filter Spesifik per Kolom (17 Kolom Lengkap)';
+      }
+    }
 
     // Load initial dropdowns & total counts
     async function loadInitialData() {
@@ -529,31 +907,49 @@
       }
     }
 
+    function getFilterPayload() {
+      return {
+        q: document.getElementById('inputGlobalQ').value.trim(),
+        waybills: document.getElementById('inputWaybills').value.trim(),
+        tanggal_simpan: document.getElementById('filterTglSimpan').value.trim(),
+        holding_gw: document.getElementById('filterHoldingGw').value.trim(),
+        status_simpan: document.getElementById('selectStatusSimpan').value,
+        berat_min: document.getElementById('filterBeratMin').value.trim(),
+        berat_max: document.getElementById('filterBeratMax').value.trim(),
+        volume_min: document.getElementById('filterVolumeMin').value.trim(),
+        volume_max: document.getElementById('filterVolumeMax').value.trim(),
+        is_dfod: document.getElementById('selectDfod').value,
+        tgl_buka: document.getElementById('filterTglBuka').value.trim(),
+        outlet_asal: document.getElementById('filterOutletAsal').value.trim(),
+        tgl_tiba: document.getElementById('filterTglTiba').value.trim(),
+        next_stop: document.getElementById('filterNextStop').value.trim(),
+        gw_asal: document.getElementById('filterGwAsal').value.trim(),
+        gw_tujuan: document.getElementById('selectGwTujuan').value,
+        outlet_tujuan: document.getElementById('filterOutletTujuan').value.trim(),
+        frekuensi_kirim: document.getElementById('filterFreq').value.trim(),
+        durasi_min: document.getElementById('inputDurasiMin').value.trim(),
+        durasi_max: document.getElementById('inputDurasiMax').value.trim(),
+        is_problem: document.getElementById('selectProblem').value,
+        sortBy: appState.sortBy,
+        sortDir: appState.sortDir,
+        page: appState.page,
+        limit: appState.limit
+      };
+    }
+
     async function lakukanPencarian(targetPage = 1) {
       if (appState.isLoading) return;
       appState.isLoading = true;
       appState.page = targetPage;
 
-      const btnCari = document.getElementById('btnCari');
       const btnCariText = document.getElementById('btnCariText');
       if (btnCariText) btnCariText.innerHTML = '<span class="spinner"></span> Mencari...';
 
       const sortVal = document.getElementById('selectSort').value.split('|');
-      const sortBy = sortVal[0] || 'durasi_jam';
-      const sortDir = sortVal[1] || 'DESC';
+      appState.sortBy = sortVal[0] || 'durasi_jam';
+      appState.sortDir = sortVal[1] || 'DESC';
 
-      const payload = {
-        waybills: document.getElementById('inputWaybills').value.trim(),
-        gw_tujuan: document.getElementById('selectGwTujuan').value,
-        status_simpan: document.getElementById('selectStatusSimpan').value,
-        durasi_min: document.getElementById('inputDurasiMin').value.trim(),
-        durasi_max: document.getElementById('inputDurasiMax').value.trim(),
-        sortBy,
-        sortDir,
-        page: appState.page,
-        limit: appState.limit
-      };
-
+      const payload = getFilterPayload();
       const startTime = performance.now();
       const tbody = document.getElementById('tbodyHasil');
 
@@ -590,6 +986,17 @@
       }
     }
 
+    function sortTableByCol(col) {
+      if (appState.sortBy === col) {
+        appState.sortDir = appState.sortDir === 'ASC' ? 'DESC' : 'ASC';
+      } else {
+        appState.sortBy = col;
+        appState.sortDir = 'ASC';
+      }
+      document.getElementById('selectSort').value = `${appState.sortBy}|${appState.sortDir}`;
+      lakukanPencarian(1);
+    }
+
     function renderTabel(rows) {
       const tbody = document.getElementById('tbodyHasil');
       if (!tbody) return;
@@ -598,7 +1005,7 @@
         tbody.innerHTML = `
           <tr>
             <td colspan="18" style="text-align: center; padding: 40px; color: #94a3b8;">
-              Tidak ada waybill yang cocok dengan kriteria pencarian.
+              Tidak ada data yang cocok dengan kriteria pencarian.
             </td>
           </tr>
         `;
@@ -625,7 +1032,7 @@
           <td>${escapeHtml(r.outlet_tujuan || '-')}</td>
           <td style="text-align: center;">${r.frekuensi_kirim || 0}</td>
           <td style="text-align: center;"><span class="badge-durasi">${Number(r.durasi_jam || 0).toFixed(1)}j</span></td>
-          <td style="text-align: center;">${r.is_problem === 'ya' || r.is_problem === '1' ? '🔴 Bermasalah' : 'Normal'}</td>
+          <td style="text-align: center;">${r.is_problem === 'ya' || r.is_problem === '1' ? '<span style="color:#f87171; font-weight:700;">🔴 Masalah</span>' : 'Normal'}</td>
         </tr>
       `).join('');
     }
@@ -650,18 +1057,16 @@
       }
     }
 
-    async function unduhExcel() {
-      const payload = {
-        waybills: document.getElementById('inputWaybills').value.trim(),
-        gw_tujuan: document.getElementById('selectGwTujuan').value,
-        status_simpan: document.getElementById('selectStatusSimpan').value,
-        durasi_min: document.getElementById('inputDurasiMin').value.trim(),
-        durasi_max: document.getElementById('inputDurasiMax').value.trim()
-      };
+    function changeLimit(newLimit) {
+      appState.limit = parseInt(newLimit, 10) || 50;
+      lakukanPencarian(1);
+    }
 
+    async function unduhExcel() {
+      const payload = getFilterPayload();
       const btn = document.getElementById('btnExport');
       const ori = btn.innerHTML;
-      btn.innerHTML = '<span class="spinner"></span> Membuat Excel...';
+      btn.innerHTML = '<span class="spinner"></span> Menyiapkan Excel...';
       btn.disabled = true;
 
       try {
@@ -694,23 +1099,191 @@
     }
 
     function resetForm() {
+      document.getElementById('inputGlobalQ').value = '';
       document.getElementById('inputWaybills').value = '';
-      document.getElementById('selectGwTujuan').value = 'ALL';
+      document.getElementById('filterTglSimpan').value = '';
+      document.getElementById('filterHoldingGw').value = '';
       document.getElementById('selectStatusSimpan').value = 'ALL';
+      document.getElementById('filterBeratMin').value = '';
+      document.getElementById('filterBeratMax').value = '';
+      document.getElementById('filterVolumeMin').value = '';
+      document.getElementById('filterVolumeMax').value = '';
+      document.getElementById('selectDfod').value = 'ALL';
+      document.getElementById('filterTglBuka').value = '';
+      document.getElementById('filterOutletAsal').value = '';
+      document.getElementById('filterTglTiba').value = '';
+      document.getElementById('filterNextStop').value = '';
+      document.getElementById('filterGwAsal').value = '';
+      document.getElementById('selectGwTujuan').value = 'ALL';
+      document.getElementById('filterOutletTujuan').value = '';
+      document.getElementById('filterFreq').value = '';
       document.getElementById('inputDurasiMin').value = '';
       document.getElementById('inputDurasiMax').value = '';
+      document.getElementById('selectProblem').value = 'ALL';
       document.getElementById('selectSort').value = 'durasi_jam|DESC';
+      appState.sortBy = 'durasi_jam';
+      appState.sortDir = 'DESC';
       lakukanPencarian(1);
+    }
+
+    /* MODAL IMPOR FILE LOGIC */
+    let detectedFileObj = null;
+
+    async function openImportModal() {
+      const modal = document.getElementById('modalImport');
+      modal.style.display = 'flex';
+      checkLatestDownloadsFile();
+    }
+
+    function closeImportModal() {
+      const modal = document.getElementById('modalImport');
+      modal.style.display = 'none';
+      if (importPollTimer) clearInterval(importPollTimer);
+    }
+
+    async function checkLatestDownloadsFile() {
+      try {
+        const res = await fetch('/api/gudang-rute/cari-latest-file');
+        const json = await res.json();
+        const box = document.getElementById('boxDetectedFile');
+        const nameEl = document.getElementById('detectedFileName');
+        const sizeEl = document.getElementById('detectedFileSize');
+        const btn = document.getElementById('btnImportDownloads');
+
+        if (json.success && json.file) {
+          detectedFileObj = json.file;
+          nameEl.textContent = json.file.fileName;
+          sizeEl.textContent = `${json.file.sizeMB} MB`;
+          btn.disabled = false;
+        } else {
+          nameEl.textContent = 'Tidak ditemukan file .xlsx terbaru di folder Downloads.';
+          sizeEl.textContent = '-';
+          btn.disabled = true;
+        }
+      } catch (err) {
+        console.warn('checkLatestDownloadsFile error:', err);
+      }
+    }
+
+    async function mulaiImporDownloads() {
+      const mode = document.querySelector('input[name="importModeRadio"]:checked')?.value || 'replace';
+      const promptText = mode === 'replace'
+        ? 'Mulai impor file terbaru dari Downloads dengan MODE GANTI TOTAL?\nDatabase lama akan dibersihkan dan diganti dengan data file baru ini.'
+        : 'Mulai impor file terbaru dari Downloads dengan MODE MERGE?\nData resi baru akan ditambahkan dan resi lama diperbarui.';
+
+      if (!confirm(promptText)) return;
+
+      const pBox = document.getElementById('boxProgress');
+      pBox.style.display = 'flex';
+      document.getElementById('btnImportDownloads').disabled = true;
+
+      try {
+        const res = await fetch('/api/gudang-rute/cari-import-latest', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ mode })
+        });
+        const json = await res.json();
+        if (!json.success) {
+          alert('Gagal memulai impor: ' + json.message);
+          return;
+        }
+
+        startImportPolling();
+      } catch (err) {
+        alert('Koneksi error: ' + err.message);
+      }
+    }
+
+    function handleFilePicked(files) {
+      if (!files || files.length === 0) return;
+      const file = files[0];
+      const mode = document.querySelector('input[name="importModeRadio"]:checked')?.value || 'replace';
+
+      if (!confirm(`Unggah dan proses file "${file.name}" (${(file.size / (1024*1024)).toFixed(1)} MB)?`)) return;
+
+      const pBox = document.getElementById('boxProgress');
+      pBox.style.display = 'flex';
+
+      const formData = new FormData();
+      formData.append('file', file);
+      formData.append('mode', mode);
+
+      const xhr = new XMLHttpRequest();
+      xhr.open('POST', '/api/gudang-rute/cari-upload-import');
+
+      xhr.upload.onprogress = (evt) => {
+        if (evt.lengthComputable) {
+          const pct = Math.round((evt.loaded / evt.total) * 40);
+          document.getElementById('progressBarFill').style.width = `${pct}%`;
+          document.getElementById('progressPercent').textContent = `${pct}%`;
+          document.getElementById('progressMessage').textContent = `Mengunggah ke server: ${(evt.loaded / (1024*1024)).toFixed(1)} MB...`;
+        }
+      };
+
+      xhr.onload = () => {
+        try {
+          const json = JSON.parse(xhr.responseText || '{}');
+          if (xhr.status >= 200 && xhr.status < 300 && json.success) {
+            startImportPolling();
+          } else {
+            alert(json.message || 'Gagal mengunggah file.');
+          }
+        } catch (e) {
+          alert('Gagal membaca respon server.');
+        }
+      };
+
+      xhr.onerror = () => alert('Koneksi terputus saat mengunggah.');
+      xhr.send(formData);
+    }
+
+    function startImportPolling() {
+      if (importPollTimer) clearInterval(importPollTimer);
+      importPollTimer = setInterval(async () => {
+        try {
+          const res = await fetch('/api/gudang-rute/cari-import-status');
+          const json = await res.json();
+          if (!json.success) return;
+
+          const prog = json.progress || {};
+          document.getElementById('progressMessage').textContent = prog.message || 'Memproses baris data...';
+
+          if (!json.isImporting) {
+            clearInterval(importPollTimer);
+            document.getElementById('progressBarFill').style.width = '100%';
+            document.getElementById('progressPercent').textContent = '100%';
+            document.getElementById('progressMessage').textContent = `Selesai! Berhasil mengimpor ${prog.totalProcessed || 0} waybill.`;
+            alert(`✔ Impor Selesai! Berhasil memproses ${(prog.totalProcessed || 0).toLocaleString('id-ID')} waybill.`);
+            closeImportModal();
+            loadInitialData();
+            lakukanPencarian(1);
+          }
+        } catch (_) {}
+      }, 1500);
+    }
+
+    // Drag and drop event listeners
+    const dropzone = document.getElementById('dropzoneExcel');
+    if (dropzone) {
+      ['dragenter', 'dragover'].forEach(name => {
+        dropzone.addEventListener(name, (e) => { e.preventDefault(); dropzone.classList.add('dragover'); });
+      });
+      ['dragleave', 'drop'].forEach(name => {
+        dropzone.addEventListener(name, (e) => { e.preventDefault(); dropzone.classList.remove('dragover'); });
+      });
+      dropzone.addEventListener('drop', (e) => {
+        const dt = e.dataTransfer;
+        if (dt && dt.files && dt.files.length) {
+          handleFilePicked(dt.files);
+        }
+      });
     }
 
     function escapeHtml(text) {
       if (!text) return '';
       return String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     }
-
-    // Auto-run on enter in inputs
-    document.getElementById('inputDurasiMin')?.addEventListener('keydown', e => { if (e.key === 'Enter') lakukanPencarian(1); });
-    document.getElementById('inputDurasiMax')?.addEventListener('keydown', e => { if (e.key === 'Enter') lakukanPencarian(1); });
 
     window.addEventListener('DOMContentLoaded', () => {
       loadInitialData();
