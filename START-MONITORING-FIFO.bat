@@ -2,10 +2,17 @@
 title Monitoring FIFO - Server ^& Cloudflare Tunnel
 color 0A
 cls
+cd /d "%~dp0"
 echo ==============================================================
 echo        MONITORING FIFO (J^&T CARGO) - CLOUDFLARE RUNNER
 echo ==============================================================
 echo.
+echo [*] Memeriksa dependensi sistem...
+if not exist "node_modules\" (
+    echo [*] Folder node_modules tidak ditemukan, menginstal otomatis...
+    call npm install
+)
+
 echo [*] Memeriksa koneksi database lokal...
 echo [*] Memulai Backend Server di background (Port 3000)...
 
@@ -17,7 +24,9 @@ timeout /t 3 /nobreak >nul
 
 echo [*] Backend aktif!
 echo [*] Mengaktifkan Link Permanen Tailscale Funnel...
-"C:\Program Files\Tailscale\tailscale.exe" funnel --bg 3000 >nul 2>&1
+if exist "C:\Program Files\Tailscale\tailscale.exe" (
+    "C:\Program Files\Tailscale\tailscale.exe" funnel --bg 3000 >nul 2>&1
+)
 
 echo.
 echo ==============================================================
