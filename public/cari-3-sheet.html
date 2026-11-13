@@ -1,0 +1,721 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Alat Pencarian &amp; Sortir 3 Sheet (J&amp;T Cargo)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-dark: #070d18;
+      --bg-card: #0d1527;
+      --bg-card-hover: #121c33;
+      --border-color: rgba(56, 189, 248, 0.2);
+      --border-emerald: rgba(52, 211, 153, 0.35);
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --emerald: #10b981;
+      --emerald-light: #34d399;
+      --cyan: #0ea5e9;
+      --cyan-light: #38bdf8;
+      --amber: #f59e0b;
+      --rose: #f43f5e;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: radial-gradient(circle at 10% 20%, #0c1830 0%, #070d18 90%);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      padding: 20px;
+    }
+
+    .container {
+      max-width: 1600px;
+      margin: 0 auto;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    /* HEADER */
+    .header-card {
+      background: linear-gradient(135deg, rgba(15, 23, 42, 0.95), rgba(30, 41, 59, 0.85));
+      border: 1px solid var(--border-emerald);
+      border-radius: 16px;
+      padding: 20px 26px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 16px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+    }
+
+    .header-title-box {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .header-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 12px;
+      background: rgba(16, 185, 129, 0.15);
+      border: 1px solid rgba(52, 211, 153, 0.4);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.6rem;
+      color: var(--emerald-light);
+    }
+
+    .header-title {
+      font-size: 1.35rem;
+      font-weight: 800;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      letter-spacing: -0.01em;
+    }
+
+    .header-subtitle {
+      font-size: 0.84rem;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    .badge-count {
+      padding: 6px 14px;
+      border-radius: 8px;
+      background: rgba(14, 165, 233, 0.15);
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      color: var(--cyan-light);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.85rem;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* SEARCH FORM CARD */
+    .search-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      padding: 22px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 2fr 1fr 1fr 1fr;
+      gap: 16px;
+      align-items: flex-start;
+    }
+
+    @media (max-width: 1024px) {
+      .form-grid { grid-template-columns: 1fr; }
+    }
+
+    .input-group label {
+      display: block;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #cbd5e1;
+      margin-bottom: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .input-textarea {
+      width: 100%;
+      height: 90px;
+      padding: 10px 14px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.82rem;
+      line-height: 1.5;
+      background: #060b14;
+      color: #f1f5f9;
+      border: 1px solid rgba(52, 211, 153, 0.4);
+      border-radius: 10px;
+      resize: vertical;
+      outline: none;
+      transition: all 0.2s ease;
+    }
+
+    .input-textarea:focus {
+      border-color: var(--emerald-light);
+      box-shadow: 0 0 12px rgba(16, 185, 129, 0.3);
+    }
+
+    .select-input, .number-input {
+      width: 100%;
+      padding: 10px 12px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      border-radius: 8px;
+      background: #060b14;
+      color: #f8fafc;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      outline: none;
+    }
+
+    .select-input:focus, .number-input:focus {
+      border-color: var(--cyan-light);
+    }
+
+    .action-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      padding-top: 10px;
+      border-top: 1px solid rgba(148, 163, 184, 0.12);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      padding: 10px 22px;
+      border-radius: 9px;
+      border: none;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      font-family: inherit;
+    }
+
+    .btn-search {
+      background: linear-gradient(135deg, #10b981, #059669);
+      color: #fff;
+      box-shadow: 0 4px 16px rgba(16, 185, 129, 0.4);
+    }
+    .btn-search:hover { filter: brightness(1.1); transform: translateY(-1px); }
+
+    .btn-export {
+      background: linear-gradient(135deg, #0284c7, #0369a1);
+      color: #fff;
+      box-shadow: 0 4px 16px rgba(2, 132, 199, 0.35);
+    }
+    .btn-export:hover { filter: brightness(1.1); transform: translateY(-1px); }
+
+    .btn-reset {
+      background: rgba(148, 163, 184, 0.12);
+      color: #cbd5e1;
+      border: 1px solid rgba(148, 163, 184, 0.2);
+    }
+    .btn-reset:hover { background: rgba(148, 163, 184, 0.2); color: #fff; }
+
+    /* TABLE CARD */
+    .table-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+    }
+
+    .table-header-info {
+      padding: 14px 20px;
+      background: rgba(15, 23, 42, 0.95);
+      border-bottom: 1px solid rgba(148, 163, 184, 0.15);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.84rem;
+      color: #cbd5e1;
+    }
+
+    .table-container {
+      overflow-x: auto;
+      max-height: 65vh;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.8rem;
+      text-align: left;
+      white-space: nowrap;
+    }
+
+    thead th {
+      position: sticky;
+      top: 0;
+      background: #0f172a;
+      color: #94a3b8;
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 12px 14px;
+      border-bottom: 2px solid rgba(56, 189, 248, 0.3);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    thead th:hover { color: #38bdf8; }
+
+    tbody tr {
+      border-bottom: 1px solid rgba(148, 163, 184, 0.08);
+      transition: background 0.15s ease;
+    }
+
+    tbody tr:hover { background: rgba(56, 189, 248, 0.06); }
+
+    tbody td {
+      padding: 10px 14px;
+      color: #e2e8f0;
+    }
+
+    .badge-wb {
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 700;
+      color: #38bdf8;
+      background: rgba(56, 189, 248, 0.1);
+      padding: 2px 7px;
+      border-radius: 5px;
+      border: 1px solid rgba(56, 189, 248, 0.25);
+    }
+
+    .badge-durasi {
+      font-weight: 800;
+      color: #fbbf24;
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* PAGINATION */
+    .pagination-bar {
+      padding: 14px 20px;
+      background: rgba(15, 23, 42, 0.95);
+      border-top: 1px solid rgba(148, 163, 184, 0.15);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 0.84rem;
+      color: var(--text-muted);
+    }
+
+    .page-btn {
+      padding: 6px 14px;
+      border-radius: 6px;
+      background: rgba(148, 163, 184, 0.1);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      color: #cbd5e1;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .page-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+    .page-btn:not(:disabled):hover { background: rgba(56, 189, 248, 0.2); color: #fff; }
+
+    .spinner {
+      display: inline-block;
+      width: 18px;
+      height: 18px;
+      border: 3px solid rgba(255,255,255,0.3);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <!-- HEADER -->
+    <header class="header-card">
+      <div class="header-title-box">
+        <div class="header-icon">🔍</div>
+        <div>
+          <h1 class="header-title">
+            <span>Alat Pencarian &amp; Sortir 3 Sheet</span>
+            <span style="font-size: 0.7rem; font-weight: 700; padding: 3px 8px; border-radius: 5px; background: #059669; color: #fff;">17 Kolom Resmi</span>
+          </h1>
+          <p class="header-subtitle">Mencari &amp; menyaring langsung menembus Sheet 1, Sheet 2, dan Sheet 3 (File Feishu 455 MB).</p>
+        </div>
+      </div>
+      <div>
+        <span class="badge-count" id="statBadge">
+          <span style="width: 8px; height: 8px; border-radius: 50%; background: #34d399; box-shadow: 0 0 8px #34d399;"></span>
+          <span id="statTotalRows">Memuat data...</span>
+        </span>
+      </div>
+    </header>
+
+    <!-- SEARCH & FILTER FORM -->
+    <section class="search-card">
+      <div class="form-grid">
+        <!-- 1. INPUT WAYBILL (MULTI-PASTE) -->
+        <div class="input-group">
+          <label>🎯 Tempel / Ketik Nomor Waybill (Bisa Banyak)</label>
+          <textarea id="inputWaybills" class="input-textarea" placeholder="Paste nomor resi di sini (1 nomor atau 500 nomor per baris/spasi)...&#10;Contoh:&#10;201722194823&#10;570650352709"></textarea>
+        </div>
+
+        <!-- 2. GATEWAY TUJUAN -->
+        <div class="input-group">
+          <label>📍 Gateway Tujuan</label>
+          <select id="selectGwTujuan" class="select-input">
+            <option value="ALL">🌐 Semua Gateway</option>
+          </select>
+        </div>
+
+        <!-- 3. STATUS SIMPAN GUDANG -->
+        <div class="input-group">
+          <label>📦 Status Simpan Gudang</label>
+          <select id="selectStatusSimpan" class="select-input">
+            <option value="ALL">Semua Status</option>
+          </select>
+        </div>
+
+        <!-- 4. DURASI SIMPAN JAM -->
+        <div class="input-group">
+          <label>⏱️ Durasi Simpan (Min Jam)</label>
+          <div style="display: flex; gap: 8px; align-items: center;">
+            <input type="number" id="inputDurasiMin" class="number-input" placeholder="Min (jam)" />
+            <span style="color: #64748b;">-</span>
+            <input type="number" id="inputDurasiMax" class="number-input" placeholder="Max" />
+          </div>
+        </div>
+      </div>
+
+      <!-- ACTION BUTTONS -->
+      <div class="action-bar">
+        <div style="display: flex; gap: 10px;">
+          <button type="button" class="btn btn-search" id="btnCari" onclick="lakukanPencarian(1)">
+            <span id="btnCariText">🔍 Cari Sekarang</span>
+          </button>
+          <button type="button" class="btn btn-export" id="btnExport" onclick="unduhExcel()">
+            <span>📥 Export ke Excel (.xlsx)</span>
+          </button>
+        </div>
+
+        <div style="display: flex; gap: 10px; align-items: center;">
+          <label style="font-size: 0.8rem; color: #94a3b8; display: flex; align-items: center; gap: 6px;">
+            Urutkan:
+            <select id="selectSort" class="select-input" onchange="lakukanPencarian(1)" style="padding: 6px 10px; font-size: 0.8rem;">
+              <option value="durasi_jam|DESC" selected>Durasi Jam (Terlama &raquo; Baru)</option>
+              <option value="durasi_jam|ASC">Durasi Jam (Terbaru &raquo; Lama)</option>
+              <option value="tanggal_simpan|DESC">Tanggal Simpan (Terbaru)</option>
+              <option value="berat|DESC">Berat Terbesar</option>
+              <option value="waybill|ASC">Nomor Waybill (A-Z)</option>
+            </select>
+          </label>
+          <button type="button" class="btn btn-reset" onclick="resetForm()">
+            <span>🔄 Reset</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- RESULTS TABLE -->
+    <section class="table-card">
+      <div class="table-header-info">
+        <div>
+          <span id="labelResultInfo">Hasil Pencarian: <b>0 baris</b></span>
+          <span id="labelLatency" style="color: #34d399; font-family: monospace; font-size: 0.8rem; margin-left: 8px;"></span>
+        </div>
+        <div style="font-size: 0.78rem; color: #94a3b8;">
+          Menampilkan 17 kolom resmi J&amp;T Cargo
+        </div>
+      </div>
+
+      <div class="table-container">
+        <table>
+          <thead>
+            <tr>
+              <th style="width: 45px; text-align: center;">No.</th>
+              <th>运单号<br>Nomor Waybill</th>
+              <th>库存日期<br>Tanggal Simpan</th>
+              <th>库存部门<br>Outlet PJ</th>
+              <th>库存状态<br>Status Simpan</th>
+              <th style="text-align: right;">实际重量<br>Berat (kg)</th>
+              <th style="text-align: right;">体积<br>Volume (m3)</th>
+              <th style="text-align: center;">是否到付<br>DFOD</th>
+              <th>开单日期<br>Waktu Buka</th>
+              <th>开单网点<br>Outlet Buka</th>
+              <th>到达日期<br>Waktu Tiba</th>
+              <th>路由下一站<br>Next Stop</th>
+              <th>始发分拨<br>GW Asal</th>
+              <th>目的分拨<br>GW Tujuan</th>
+              <th>目的网点<br>Outlet Tujuan</th>
+              <th style="text-align: center;">派件次数<br>Frekuensi</th>
+              <th style="text-align: center;">库存时长(小时)<br>Durasi (Jam)</th>
+              <th style="text-align: center;">是否上报问题件<br>Bermasalah</th>
+            </tr>
+          </thead>
+          <tbody id="tbodyHasil">
+            <tr>
+              <td colspan="18" style="text-align: center; padding: 50px 15px; color: #94a3b8;">
+                Silakan ketik/paste nomor waybill atau pilih filter Gateway, lalu klik <b>[ 🔍 Cari Sekarang ]</b>.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- PAGINATION -->
+      <div class="pagination-bar">
+        <div id="paginationSummary">Halaman 1 dari 1</div>
+        <div style="display: flex; gap: 8px; align-items: center;">
+          <button type="button" class="page-btn" id="btnPrev" onclick="gantiHalaman(-1)" disabled>&laquo; Prev</button>
+          <span id="pageBadge" style="font-weight: 700; color: #38bdf8;">1</span>
+          <button type="button" class="page-btn" id="btnNext" onclick="gantiHalaman(1)" disabled>Next &raquo;</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    let appState = {
+      page: 1,
+      limit: 50,
+      totalPages: 1,
+      totalRows: 0,
+      isLoading: false
+    };
+
+    // Load initial dropdowns & total counts
+    async function loadInitialData() {
+      try {
+        const res = await fetch('/api/gudang-rute/cari-dropdowns');
+        const json = await res.json();
+        if (!json.success) return;
+
+        document.getElementById('statTotalRows').textContent = `${(json.totalRows || 0).toLocaleString('id-ID')} Waybill di Database`;
+
+        const selGw = document.getElementById('selectGwTujuan');
+        if (selGw && json.gateways) {
+          json.gateways.forEach(gw => {
+            const opt = document.createElement('option');
+            opt.value = gw;
+            opt.textContent = gw;
+            selGw.appendChild(opt);
+          });
+        }
+
+        const selSt = document.getElementById('selectStatusSimpan');
+        if (selSt && json.statuses) {
+          json.statuses.forEach(st => {
+            const opt = document.createElement('option');
+            opt.value = st;
+            opt.textContent = st;
+            selSt.appendChild(opt);
+          });
+        }
+      } catch (e) {
+        console.warn('loadInitialData warning:', e);
+      }
+    }
+
+    async function lakukanPencarian(targetPage = 1) {
+      if (appState.isLoading) return;
+      appState.isLoading = true;
+      appState.page = targetPage;
+
+      const btnCari = document.getElementById('btnCari');
+      const btnCariText = document.getElementById('btnCariText');
+      if (btnCariText) btnCariText.innerHTML = '<span class="spinner"></span> Mencari...';
+
+      const sortVal = document.getElementById('selectSort').value.split('|');
+      const sortBy = sortVal[0] || 'durasi_jam';
+      const sortDir = sortVal[1] || 'DESC';
+
+      const payload = {
+        waybills: document.getElementById('inputWaybills').value.trim(),
+        gw_tujuan: document.getElementById('selectGwTujuan').value,
+        status_simpan: document.getElementById('selectStatusSimpan').value,
+        durasi_min: document.getElementById('inputDurasiMin').value.trim(),
+        durasi_max: document.getElementById('inputDurasiMax').value.trim(),
+        sortBy,
+        sortDir,
+        page: appState.page,
+        limit: appState.limit
+      };
+
+      const startTime = performance.now();
+      const tbody = document.getElementById('tbodyHasil');
+
+      try {
+        const res = await fetch('/api/gudang-rute/cari-3-sheet', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+
+        const json = await res.json();
+        const latency = Math.round(performance.now() - startTime);
+
+        if (!json.success) {
+          tbody.innerHTML = `<tr><td colspan="18" style="text-align: center; color: #f87171; padding: 30px;">Error: ${json.error || 'Gagal memuat data'}</td></tr>`;
+          return;
+        }
+
+        const data = json.data || [];
+        appState.totalRows = json.pagination?.totalRows || 0;
+        appState.totalPages = json.pagination?.totalPages || 1;
+
+        document.getElementById('labelResultInfo').innerHTML = `Hasil Pencarian: <b>${appState.totalRows.toLocaleString('id-ID')} baris</b>`;
+        document.getElementById('labelLatency').textContent = `(${latency} ms)`;
+
+        renderTabel(data);
+        updatePagination();
+
+      } catch (err) {
+        tbody.innerHTML = `<tr><td colspan="18" style="text-align: center; color: #f87171; padding: 30px;">Koneksi error: ${err.message}</td></tr>`;
+      } finally {
+        appState.isLoading = false;
+        if (btnCariText) btnCariText.textContent = '🔍 Cari Sekarang';
+      }
+    }
+
+    function renderTabel(rows) {
+      const tbody = document.getElementById('tbodyHasil');
+      if (!tbody) return;
+
+      if (!rows || rows.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="18" style="text-align: center; padding: 40px; color: #94a3b8;">
+              Tidak ada waybill yang cocok dengan kriteria pencarian.
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      const offset = (appState.page - 1) * appState.limit;
+      tbody.innerHTML = rows.map((r, idx) => `
+        <tr>
+          <td style="text-align: center; color: #64748b;">${offset + idx + 1}</td>
+          <td><span class="badge-wb">${escapeHtml(r.waybill || '-')}</span></td>
+          <td>${escapeHtml(r.tanggal_simpan || '-')}</td>
+          <td>${escapeHtml(r.holding_gw || '-')}</td>
+          <td>${escapeHtml(r.status_simpan || '-')}</td>
+          <td style="text-align: right;">${Number(r.berat || 0).toFixed(2)}</td>
+          <td style="text-align: right;">${Number(r.volume || 0).toFixed(3)}</td>
+          <td style="text-align: center;">${escapeHtml(r.is_dfod || 'tidak')}</td>
+          <td>${escapeHtml((r.tgl_buka || '').substring(0, 16))}</td>
+          <td>${escapeHtml(r.outlet_asal || '-')}</td>
+          <td>${escapeHtml((r.tgl_tiba || '').substring(0, 16))}</td>
+          <td>${escapeHtml(r.next_stop || '-')}</td>
+          <td>${escapeHtml(r.gw_asal || '-')}</td>
+          <td><span style="font-weight: 700; color: #38bdf8;">${escapeHtml(r.gw_tujuan || '-')}</span></td>
+          <td>${escapeHtml(r.outlet_tujuan || '-')}</td>
+          <td style="text-align: center;">${r.frekuensi_kirim || 0}</td>
+          <td style="text-align: center;"><span class="badge-durasi">${Number(r.durasi_jam || 0).toFixed(1)}j</span></td>
+          <td style="text-align: center;">${r.is_problem === 'ya' || r.is_problem === '1' ? '🔴 Bermasalah' : 'Normal'}</td>
+        </tr>
+      `).join('');
+    }
+
+    function updatePagination() {
+      const pSum = document.getElementById('paginationSummary');
+      const pBadge = document.getElementById('pageBadge');
+      const btnPrev = document.getElementById('btnPrev');
+      const btnNext = document.getElementById('btnNext');
+
+      if (pSum) pSum.textContent = `Halaman ${appState.page} dari ${appState.totalPages} (Total ${appState.totalRows.toLocaleString('id-ID')} baris)`;
+      if (pBadge) pBadge.textContent = appState.page;
+
+      if (btnPrev) btnPrev.disabled = (appState.page <= 1);
+      if (btnNext) btnNext.disabled = (appState.page >= appState.totalPages);
+    }
+
+    function gantiHalaman(delta) {
+      const target = appState.page + delta;
+      if (target >= 1 && target <= appState.totalPages) {
+        lakukanPencarian(target);
+      }
+    }
+
+    async function unduhExcel() {
+      const payload = {
+        waybills: document.getElementById('inputWaybills').value.trim(),
+        gw_tujuan: document.getElementById('selectGwTujuan').value,
+        status_simpan: document.getElementById('selectStatusSimpan').value,
+        durasi_min: document.getElementById('inputDurasiMin').value.trim(),
+        durasi_max: document.getElementById('inputDurasiMax').value.trim()
+      };
+
+      const btn = document.getElementById('btnExport');
+      const ori = btn.innerHTML;
+      btn.innerHTML = '<span class="spinner"></span> Membuat Excel...';
+      btn.disabled = true;
+
+      try {
+        const res = await fetch('/api/gudang-rute/export-3-sheet', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+
+        if (!res.ok) {
+          alert('Gagal mengunduh file Excel');
+          return;
+        }
+
+        const blob = await res.blob();
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `Hasil_Cari_17Kolom_${new Date().toISOString().slice(0, 10)}.xlsx`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        window.URL.revokeObjectURL(url);
+      } catch (err) {
+        alert('Terjadi kesalahan saat export: ' + err.message);
+      } finally {
+        btn.innerHTML = ori;
+        btn.disabled = false;
+      }
+    }
+
+    function resetForm() {
+      document.getElementById('inputWaybills').value = '';
+      document.getElementById('selectGwTujuan').value = 'ALL';
+      document.getElementById('selectStatusSimpan').value = 'ALL';
+      document.getElementById('inputDurasiMin').value = '';
+      document.getElementById('inputDurasiMax').value = '';
+      document.getElementById('selectSort').value = 'durasi_jam|DESC';
+      lakukanPencarian(1);
+    }
+
+    function escapeHtml(text) {
+      if (!text) return '';
+      return String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    // Auto-run on enter in inputs
+    document.getElementById('inputDurasiMin')?.addEventListener('keydown', e => { if (e.key === 'Enter') lakukanPencarian(1); });
+    document.getElementById('inputDurasiMax')?.addEventListener('keydown', e => { if (e.key === 'Enter') lakukanPencarian(1); });
+
+    window.addEventListener('DOMContentLoaded', () => {
+      loadInitialData();
+      lakukanPencarian(1);
+    });
+  </script>
+</body>
+</html>

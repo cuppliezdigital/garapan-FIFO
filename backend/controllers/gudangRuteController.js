@@ -2298,6 +2298,223 @@ async function instantDbEnrich(req, res) {
   }
 }
 
+// Standalone 3-Sheet Search & Export Tool (17 Columns only)
+async function getCariDropdowns(req, res) {
+  try {
+    const [gwRows] = await db.query('SELECT DISTINCT gw_tujuan FROM gudang_rute_inventory WHERE gw_tujuan IS NOT NULL AND gw_tujuan != "" ORDER BY gw_tujuan ASC LIMIT 150');
+    const [stRows] = await db.query('SELECT DISTINCT status_simpan FROM gudang_rute_inventory WHERE status_simpan IS NOT NULL AND status_simpan != "" ORDER BY status_simpan ASC LIMIT 50');
+    const [totRow] = await db.query('SELECT COUNT(*) as total FROM gudang_rute_inventory');
+
+    res.json({
+      success: true,
+      totalRows: totRow[0]?.total || 0,
+      gateways: gwRows.map(r => r.gw_tujuan),
+      statuses: stRows.map(r => r.status_simpan)
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+}
+
+async function cari3Sheet(req, res) {
+  try {
+    const {
+      waybills = '',
+      gw_tujuan = 'ALL',
+      status_simpan = 'ALL',
+      durasi_min = '',
+      durasi_max = '',
+      sortBy = 'durasi_jam',
+      sortDir = 'DESC',
+      page = 1,
+      limit = 50
+    } = req.body || {};
+
+    const pageNum = Math.max(1, parseInt(page, 10) || 1);
+    const limitNum = Math.min(500, Math.max(1, parseInt(limit, 10) || 50));
+    const offset = (pageNum - 1) * limitNum;
+
+    const conditions = ['1=1'];
+    const params = [];
+
+    // Parse waybills (single, comma, newline, or space)
+    if (waybills && waybills.trim()) {
+      const tokens = waybills.split(/[\r\n,;\s]+/).map(s => s.trim().replace(/[^a-zA-Z0-9*]/g, '')).filter(Boolean);
+      if (tokens.length === 1) {
+        const raw = tokens[0];
+        if (raw.includes('*')) {
+          conditions.push('g.waybill LIKE ?');
+          params.push(raw.replace(/\*/g, '%'));
+        } else {
+          conditions.push('(g.waybill = ? OR g.waybill LIKE ?)');
+          params.push(raw, `${raw}%`);
+        }
+      } else if (tokens.length > 1) {
+        conditions.push('g.waybill IN (?)');
+        params.push(tokens.slice(0, 1000));
+      }
+    }
+
+    if (gw_tujuan && gw_tujuan !== 'ALL') {
+      conditions.push('g.gw_tujuan = ?');
+      params.push(gw_tujuan);
+    }
+
+    if (status_simpan && status_simpan !== 'ALL') {
+      conditions.push('g.status_simpan = ?');
+      params.push(status_simpan);
+    }
+
+    if (durasi_min !== '' && !isNaN(Number(durasi_min))) {
+      conditions.push('g.durasi_jam >= ?');
+      params.push(Number(durasi_min));
+    }
+
+    if (durasi_max !== '' && !isNaN(Number(durasi_max))) {
+      conditions.push('g.durasi_jam <= ?');
+      params.push(Number(durasi_max));
+    }
+
+    const whereClause = conditions.join(' AND ');
+
+    const allowedSort = ['durasi_jam', 'tanggal_simpan', 'berat', 'volume', 'waybill', 'gw_tujuan', 'id'];
+    const safeSort = allowedSort.includes(sortBy) ? sortBy : 'durasi_jam';
+    const safeDir = String(sortDir).toUpperCase() === 'ASC' ? 'ASC' : 'DESC';
+
+    const sql = `
+      SELECT 
+        g.waybill, g.tanggal_simpan, g.holding_gw, g.status_simpan,
+        g.berat, g.volume, g.is_dfod, g.tgl_buka, g.outlet_asal,
+        g.tgl_tiba, g.next_stop, g.gw_asal, g.gw_tujuan, g.outlet_tujuan,
+        g.frekuensi_kirim, g.durasi_jam, g.is_problem
+      FROM gudang_rute_inventory g
+      WHERE ${whereClause}
+      ORDER BY g.${safeSort} ${safeDir}
+      LIMIT ? OFFSET ?
+    `;
+
+    const countSql = `
+      SELECT COUNT(*) as totalRows 
+      FROM (SELECT g.id FROM gudang_rute_inventory g WHERE ${whereClause} LIMIT 2001) as sub
+    `;
+
+    const [[rows], [cntRes]] = await Promise.all([
+      db.query(sql, [...params, limitNum, offset]),
+      db.query(countSql, params)
+    ]);
+
+    const totalRows = cntRes[0]?.totalRows || 0;
+    const totalPages = Math.ceil(totalRows / limitNum) || 1;
+
+    res.json({
+      success: true,
+      data: rows,
+      pagination: {
+        page: pageNum,
+        limit: limitNum,
+        totalRows,
+        totalPages
+      }
+    });
+  } catch (err) {
+    console.error('cari3Sheet error:', err);
+    res.status(500).json({ success: false, error: err.message });
+  }
+}
+
+async function export3Sheet(req, res) {
+  try {
+    const {
+      waybills = '',
+      gw_tujuan = 'ALL',
+      status_simpan = 'ALL',
+      durasi_min = '',
+      durasi_max = '',
+      sortBy = 'durasi_jam',
+      sortDir = 'DESC'
+    } = req.body || {};
+
+    const conditions = ['1=1'];
+    const params = [];
+
+    if (waybills && waybills.trim()) {
+      const tokens = waybills.split(/[\r\n,;\s]+/).map(s => s.trim().replace(/[^a-zA-Z0-9*]/g, '')).filter(Boolean);
+      if (tokens.length === 1) {
+        const raw = tokens[0];
+        conditions.push('(g.waybill = ? OR g.waybill LIKE ?)');
+        params.push(raw, `${raw}%`);
+      } else if (tokens.length > 1) {
+        conditions.push('g.waybill IN (?)');
+        params.push(tokens.slice(0, 1000));
+      }
+    }
+
+    if (gw_tujuan && gw_tujuan !== 'ALL') {
+      conditions.push('g.gw_tujuan = ?');
+      params.push(gw_tujuan);
+    }
+
+    if (status_simpan && status_simpan !== 'ALL') {
+      conditions.push('g.status_simpan = ?');
+      params.push(status_simpan);
+    }
+
+    if (durasi_min !== '' && !isNaN(Number(durasi_min))) {
+      conditions.push('g.durasi_jam >= ?');
+      params.push(Number(durasi_min));
+    }
+
+    if (durasi_max !== '' && !isNaN(Number(durasi_max))) {
+      conditions.push('g.durasi_jam <= ?');
+      params.push(Number(durasi_max));
+    }
+
+    const whereClause = conditions.join(' AND ');
+    const allowedSort = ['durasi_jam', 'tanggal_simpan', 'berat', 'volume', 'waybill', 'gw_tujuan', 'id'];
+    const safeSort = allowedSort.includes(sortBy) ? sortBy : 'durasi_jam';
+    const safeDir = String(sortDir).toUpperCase() === 'ASC' ? 'ASC' : 'DESC';
+
+    const sql = `
+      SELECT 
+        g.waybill, g.tanggal_simpan, g.holding_gw, g.status_simpan,
+        g.berat, g.volume, g.is_dfod, g.tgl_buka, g.outlet_asal,
+        g.tgl_tiba, g.next_stop, g.gw_asal, g.gw_tujuan, g.outlet_tujuan,
+        g.frekuensi_kirim, g.durasi_jam, g.is_problem
+      FROM gudang_rute_inventory g
+      WHERE ${whereClause}
+      ORDER BY g.${safeSort} ${safeDir}
+      LIMIT 10000
+    `;
+
+    const [rows] = await db.query(sql, params);
+
+    const tempDir = path.join(__dirname, '../../uploads/temp');
+    if (!fs.existsSync(tempDir)) fs.mkdirSync(tempDir, { recursive: true });
+
+    const jsonPath = path.join(tempDir, `export_${Date.now()}.json`);
+    const xlsxPath = path.join(tempDir, `Hasil_Pencarian_3Sheet_${Date.now()}.xlsx`);
+
+    fs.writeFileSync(jsonPath, JSON.stringify(rows));
+
+    const pyScript = path.join(__dirname, '../services/export_3sheet.py');
+    const py = spawn('python', [pyScript, jsonPath, xlsxPath]);
+
+    py.on('close', (code) => {
+      try { fs.unlinkSync(jsonPath); } catch (_) {}
+      if (code !== 0 || !fs.existsSync(xlsxPath)) {
+        return res.status(500).json({ success: false, message: 'Gagal membuat file Excel' });
+      }
+
+      res.download(xlsxPath, 'Hasil_Pencarian_17_Kolom_3Sheet.xlsx', (err) => {
+        try { fs.unlinkSync(xlsxPath); } catch (_) {}
+      });
+    });
+  } catch (err) {
+    console.error('export3Sheet error:', err);
+    res.status(500).json({ success: false, error: err.message });
+  }
+}
+
 module.exports = {
   getLatestFileInfo,
   getImportStatus,
@@ -2311,5 +2528,8 @@ module.exports = {
   getBulkEnrichStatus,
   cancelBulkEnrich,
   instantDbEnrich,
-  uploadFileGudangData
+  uploadFileGudangData,
+  getCariDropdowns,
+  cari3Sheet,
+  export3Sheet
 };

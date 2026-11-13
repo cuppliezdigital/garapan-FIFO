@@ -52,4 +52,9 @@ router.post('/bulk-enrich-stop', authMiddleware, gudangRuteController.cancelBulk
 router.post('/sync-local-db', authMiddleware, gudangRuteController.instantDbEnrich);
 router.post('/instant-db-enrich', authMiddleware, gudangRuteController.instantDbEnrich);
 
+// Dedicated 3-Sheet Search & Export Tool (Direct Desktop Access)
+router.get('/cari-dropdowns', gudangRuteController.getCariDropdowns);
+router.post('/cari-3-sheet', gudangRuteController.cari3Sheet);
+router.post('/export-3-sheet', gudangRuteController.export3Sheet);
+
 module.exports = router;

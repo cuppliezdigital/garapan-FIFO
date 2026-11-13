@@ -1,4 +1,5 @@
 {
     "9router-for-github-copilot.serverUrl": "http://localhost:20128/v1",
-    "chat.byokUtilityModelDefault": "mainAgent"
+    "chat.byokUtilityModelDefault": "mainAgent",
+    "python.terminal.useEnvFile": true
 }
