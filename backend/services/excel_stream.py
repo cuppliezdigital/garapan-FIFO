@@ -1,6 +1,5 @@
 import sys
 import os
-import json
 import zipfile
 import xml.etree.cElementTree as ET
 
@@ -11,8 +10,16 @@ if sys.stdout.encoding != 'utf-8':
     except Exception:
         pass
 
-def parse_col_letter(cell_ref):
-    return cell_ref.rstrip('0123456789')
+NEEDED_COLS = {
+    'A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J',
+    'K', 'L', 'M', 'N', 'O', 'P', 'Q', 'R', 'S', 'T',
+    'U', 'W', 'X', 'AA'
+}
+
+def clean_val(v):
+    if not v:
+        return ''
+    return v.replace('\t', ' ').replace('\r', ' ').replace('\n', ' ')
 
 def main():
     if len(sys.argv) < 2:
@@ -88,6 +95,8 @@ def main():
                 sys.exit(1)
 
             emitted_count = 0
+            out_buf = []
+
             for sheet_name, sheet_path in raw_sheets:
                 with z.open(sheet_path) as s:
                     context = ET.iterparse(s, events=('start', 'end'))
@@ -100,29 +109,38 @@ def main():
                                 elem.clear()
                                 root.clear()
                                 continue
-                            
+
                             cell_map = {}
-                            for c in elem.findall('{http://schemas.openxmlformats.org/spreadsheetml/2006/main}c'):
+                            for c in elem:
+                                if not c.tag.endswith('c'):
+                                    continue
                                 ref = c.get('r')
                                 if not ref:
                                     continue
-                                col = parse_col_letter(ref)
+                                col = ref.rstrip('0123456789')
+                                if col not in NEEDED_COLS:
+                                    continue
+
                                 t = c.get('t')
-                                v = c.find('{http://schemas.openxmlformats.org/spreadsheetml/2006/main}v')
-                                val = v.text if v is not None else ''
+                                val = ''
+                                for child in c:
+                                    if child.tag.endswith('v'):
+                                        val = child.text or ''
+                                        break
+
                                 if t == 's' and val.isdigit():
                                     idx = int(val)
                                     val = shared_strings[idx] if idx < len(shared_strings) else ''
-                                cell_map[col] = val.strip() if val else ''
+                                cell_map[col] = val
 
                             elem.clear()
                             root.clear()
 
-                            waybill = cell_map.get('A', '')
+                            waybill = cell_map.get('A', '').strip()
                             if not waybill:
                                 continue
 
-                            holding_gw = cell_map.get('C', '')
+                            holding_gw = clean_val(cell_map.get('C', '').strip())
                             if allowed_gws and (holding_gw.upper() not in allowed_gws):
                                 continue
 
@@ -151,40 +169,45 @@ def main():
                             except Exception:
                                 freq = 0
 
-                            record = {
-                                "waybill": waybill,
-                                "tanggal_simpan": cell_map.get('B', ''),
-                                "holding_gw": holding_gw,
-                                "status_simpan": cell_map.get('D', ''),
-                                "berat": berat,
-                                "volume": vol,
-                                "is_dfod": cell_map.get('G', ''),
-                                "tgl_buka": cell_map.get('H', ''),
-                                "outlet_asal": cell_map.get('I', ''),
-                                "tgl_tiba": cell_map.get('J', ''),
-                                "next_stop": cell_map.get('K', ''),
-                                "gw_asal": cell_map.get('L', ''),
-                                "gw_tujuan": cell_map.get('M', ''),
-                                "outlet_tujuan": cell_map.get('N', ''),
-                                "frekuensi_kirim": freq,
-                                "durasi_jam": durasi,
-                                "durasi_kategori": cell_map.get('S', ''),
-                                "is_problem": cell_map.get('Q', ''),
-                                "status_penangguhan": cell_map.get('R', ''),
-                                "rute": cell_map.get('T', ''),
-                                "gw_tujuan_2": cell_map.get('U', ''),
-                                "next_gw": cell_map.get('W', ''),
-                                "outlet_akhir": cell_map.get('X', ''),
-                                "tipe_jalur": cell_map.get('AA', ''),
-                                "batch_time": batch_time
-                            }
+                            # TSV format with 25 fields
+                            line = (
+                                f"{waybill}\t"
+                                f"{clean_val(cell_map.get('B', ''))}\t"
+                                f"{holding_gw}\t"
+                                f"{clean_val(cell_map.get('D', ''))}\t"
+                                f"{berat}\t"
+                                f"{vol}\t"
+                                f"{clean_val(cell_map.get('G', ''))}\t"
+                                f"{clean_val(cell_map.get('H', ''))}\t"
+                                f"{clean_val(cell_map.get('I', ''))}\t"
+                                f"{clean_val(cell_map.get('J', ''))}\t"
+                                f"{clean_val(cell_map.get('K', ''))}\t"
+                                f"{clean_val(cell_map.get('L', ''))}\t"
+                                f"{clean_val(cell_map.get('M', ''))}\t"
+                                f"{clean_val(cell_map.get('N', ''))}\t"
+                                f"{freq}\t"
+                                f"{durasi}\t"
+                                f"{clean_val(cell_map.get('S', ''))}\t"
+                                f"{clean_val(cell_map.get('Q', ''))}\t"
+                                f"{clean_val(cell_map.get('R', ''))}\t"
+                                f"{clean_val(cell_map.get('T', ''))}\t"
+                                f"{clean_val(cell_map.get('U', ''))}\t"
+                                f"{clean_val(cell_map.get('W', ''))}\t"
+                                f"{clean_val(cell_map.get('X', ''))}\t"
+                                f"{clean_val(cell_map.get('AA', ''))}\t"
+                                f"{batch_time}\n"
+                            )
 
-                            sys.stdout.write(json.dumps(record) + '\n')
+                            out_buf.append(line)
                             emitted_count += 1
-                            if emitted_count % 500 == 0:
+                            if len(out_buf) >= 2000:
+                                sys.stdout.write(''.join(out_buf))
                                 sys.stdout.flush()
+                                out_buf = []
 
-            sys.stdout.flush()
+            if out_buf:
+                sys.stdout.write(''.join(out_buf))
+                sys.stdout.flush()
 
     except Exception as e:
         sys.stderr.write(f"Error parsing xlsx: {str(e)}\n")

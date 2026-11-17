@@ -318,6 +318,8 @@ async function importExcelData(req, res) {
   // Background execution
   (async () => {
     const startTime = Date.now();
+    let conn = null;
+
     if (mode === 'replace') {
       try {
         await db.query('TRUNCATE TABLE gudang_rute_inventory');
@@ -326,6 +328,16 @@ async function importExcelData(req, res) {
         console.warn('[importExcelData] Truncate warning:', err.message);
       }
     }
+
+    try {
+      conn = await db.getConnection();
+      await conn.query('SET autocommit = 0;');
+      await conn.query('SET unique_checks = 0;');
+      await conn.query('SET foreign_key_checks = 0;');
+    } catch (connErr) {
+      console.warn('[importExcelData] Could not set session optimizations:', connErr.message);
+    }
+
     const scriptPath = path.join(__dirname, '..', 'services', 'excel_stream.py');
     const py = spawn('python', ['-u', scriptPath, targetPath, filterGw, batchTime], {
       env: { ...process.env, PYTHONIOENCODING: 'utf-8' }
@@ -334,82 +346,97 @@ async function importExcelData(req, res) {
     const rl = readline.createInterface({ input: py.stdout, terminal: false });
 
     let buffer = [];
-    const BATCH_SIZE = 2500;
+    const queue = [];
+    const BATCH_SIZE = 5000;
     let totalInserted = 0;
-    let isFlushing = false;
+    let isProcessingQueue = false;
+    let isStreamPaused = false;
 
-    async function flushBuffer() {
-      if (buffer.length === 0 || isFlushing) return;
-      isFlushing = true;
-      const recordsToInsert = buffer;
-      buffer = [];
+    const insertSql = (mode === 'replace')
+      ? `INSERT IGNORE INTO gudang_rute_inventory (
+          waybill, tanggal_simpan, holding_gw, status_simpan, berat, volume, is_dfod,
+          tgl_buka, outlet_asal, tgl_tiba, next_stop, gw_asal, gw_tujuan, outlet_tujuan,
+          frekuensi_kirim, durasi_jam, durasi_kategori, is_problem, status_penangguhan,
+          rute, gw_tujuan_2, next_gw, outlet_akhir, tipe_jalur, batch_time
+        ) VALUES ?`
+      : `INSERT INTO gudang_rute_inventory (
+          waybill, tanggal_simpan, holding_gw, status_simpan, berat, volume, is_dfod,
+          tgl_buka, outlet_asal, tgl_tiba, next_stop, gw_asal, gw_tujuan, outlet_tujuan,
+          frekuensi_kirim, durasi_jam, durasi_kategori, is_problem, status_penangguhan,
+          rute, gw_tujuan_2, next_gw, outlet_akhir, tipe_jalur, batch_time
+        ) VALUES ?
+        ON DUPLICATE KEY UPDATE
+          tanggal_simpan = VALUES(tanggal_simpan),
+          holding_gw = VALUES(holding_gw),
+          status_simpan = VALUES(status_simpan),
+          berat = VALUES(berat),
+          volume = VALUES(volume),
+          is_dfod = VALUES(is_dfod),
+          tgl_buka = VALUES(tgl_buka),
+          outlet_asal = VALUES(outlet_asal),
+          tgl_tiba = VALUES(tgl_tiba),
+          next_stop = VALUES(next_stop),
+          gw_asal = VALUES(gw_asal),
+          gw_tujuan = VALUES(gw_tujuan),
+          outlet_tujuan = VALUES(outlet_tujuan),
+          frekuensi_kirim = VALUES(frekuensi_kirim),
+          durasi_jam = VALUES(durasi_jam),
+          durasi_kategori = VALUES(durasi_kategori),
+          is_problem = VALUES(is_problem),
+          status_penangguhan = VALUES(status_penangguhan),
+          rute = VALUES(rute),
+          gw_tujuan_2 = VALUES(gw_tujuan_2),
+          next_gw = VALUES(next_gw),
+          outlet_akhir = VALUES(outlet_akhir),
+          tipe_jalur = VALUES(tipe_jalur),
+          batch_time = VALUES(batch_time),
+          updated_at = NOW()`;
 
-      try {
-        const sql = `
-          INSERT INTO gudang_rute_inventory (
-            waybill, tanggal_simpan, holding_gw, status_simpan, berat, volume, is_dfod,
-            tgl_buka, outlet_asal, tgl_tiba, next_stop, gw_asal, gw_tujuan, outlet_tujuan,
-            frekuensi_kirim, durasi_jam, durasi_kategori, is_problem, status_penangguhan,
-            rute, gw_tujuan_2, next_gw, outlet_akhir, tipe_jalur, batch_time
-          ) VALUES ?
-          ON DUPLICATE KEY UPDATE
-            tanggal_simpan = VALUES(tanggal_simpan),
-            holding_gw = VALUES(holding_gw),
-            status_simpan = VALUES(status_simpan),
-            berat = VALUES(berat),
-            volume = VALUES(volume),
-            is_dfod = VALUES(is_dfod),
-            tgl_buka = VALUES(tgl_buka),
-            outlet_asal = VALUES(outlet_asal),
-            tgl_tiba = VALUES(tgl_tiba),
-            next_stop = VALUES(next_stop),
-            gw_asal = VALUES(gw_asal),
-            gw_tujuan = VALUES(gw_tujuan),
-            outlet_tujuan = VALUES(outlet_tujuan),
-            frekuensi_kirim = VALUES(frekuensi_kirim),
-            durasi_jam = VALUES(durasi_jam),
-            durasi_kategori = VALUES(durasi_kategori),
-            is_problem = VALUES(is_problem),
-            status_penangguhan = VALUES(status_penangguhan),
-            rute = VALUES(rute),
-            gw_tujuan_2 = VALUES(gw_tujuan_2),
-            next_gw = VALUES(next_gw),
-            outlet_akhir = VALUES(outlet_akhir),
-            tipe_jalur = VALUES(tipe_jalur),
-            batch_time = VALUES(batch_time),
-            updated_at = NOW()
-        `;
+    async function processQueue() {
+      if (isProcessingQueue) return;
+      isProcessingQueue = true;
 
-        await db.query(sql, [recordsToInsert]);
-        totalInserted += recordsToInsert.length;
-        importProgress.totalProcessed = totalInserted;
-        const elapsedSec = Math.round((Date.now() - startTime) / 1000) || 1;
-        const speed = Math.round(totalInserted / elapsedSec);
-        importProgress.message = `Mengimpor waybill seluruh Indonesia: ${totalInserted.toLocaleString('id-ID')} waybill (${speed.toLocaleString('id-ID')} baris/dtk, ${elapsedSec}s)...`;
-      } catch (insertErr) {
-        console.error('Error inserting batch into gudang_rute_inventory:', insertErr.message);
-      } finally {
-        isFlushing = false;
-      }
-    }
+      while (queue.length > 0) {
+        const chunk = queue.shift();
+        try {
+          if (conn) {
+            await conn.query(insertSql, [chunk]);
+            await conn.query('COMMIT');
+          } else {
+            await db.query(insertSql, [chunk]);
+          }
+          totalInserted += chunk.length;
+          importProgress.totalProcessed = totalInserted;
+          const elapsedSec = Math.round((Date.now() - startTime) / 1000) || 1;
+          const speed = Math.round(totalInserted / elapsedSec);
+          importProgress.message = `Mengimpor waybill seluruh Indonesia: ${totalInserted.toLocaleString('id-ID')} waybill (${speed.toLocaleString('id-ID')} baris/dtk, ${elapsedSec}s)...`;
+        } catch (insertErr) {
+          console.error('[importExcelData] Error inserting chunk:', insertErr.message);
+        }
 
-    rl.on('line', async (line) => {
-      if (!line.trim()) return;
-      try {
-        const item = JSON.parse(line);
-        buffer.push([
-          item.waybill, item.tanggal_simpan, item.holding_gw, item.status_simpan, item.berat, item.volume, item.is_dfod,
-          item.tgl_buka, item.outlet_asal, item.tgl_tiba, item.next_stop, item.gw_asal, item.gw_tujuan, item.outlet_tujuan,
-          item.frekuensi_kirim, item.durasi_jam, item.durasi_kategori, item.is_problem, item.status_penangguhan,
-          item.rute, item.gw_tujuan_2, item.next_gw, item.outlet_akhir, item.tipe_jalur, item.batch_time
-        ]);
-        if (buffer.length >= BATCH_SIZE) {
-          rl.pause();
-          await flushBuffer();
+        if (queue.length < 3 && isStreamPaused) {
+          isStreamPaused = false;
           rl.resume();
         }
-      } catch (err) {
-        console.error('Error parsing line from excel_stream:', err);
+      }
+
+      isProcessingQueue = false;
+    }
+
+    rl.on('line', (line) => {
+      if (!line) return;
+      const row = line.split('\t');
+      if (row.length < 2) return;
+      buffer.push(row);
+
+      if (buffer.length >= BATCH_SIZE) {
+        queue.push(buffer);
+        buffer = [];
+        processQueue();
+        if (queue.length >= 3 && !isStreamPaused) {
+          isStreamPaused = true;
+          rl.pause();
+        }
       }
     });
 
@@ -423,7 +450,23 @@ async function importExcelData(req, res) {
     py.on('close', async (code) => {
       try {
         if (buffer.length > 0) {
-          await flushBuffer();
+          queue.push(buffer);
+          buffer = [];
+        }
+
+        while (queue.length > 0 || isProcessingQueue) {
+          await processQueue();
+          await new Promise(r => setTimeout(r, 50));
+        }
+
+        if (conn) {
+          try {
+            await conn.query('SET unique_checks = 1;');
+            await conn.query('SET foreign_key_checks = 1;');
+            await conn.query('SET autocommit = 1;');
+          } catch (_) {}
+          conn.release();
+          conn = null;
         }
 
         if (code !== 0) {
@@ -544,6 +587,13 @@ async function importExcelData(req, res) {
 
     py.on('error', (err) => {
       console.error('Error spawning excel_stream.py:', err);
+      if (conn) {
+        try {
+          conn.query('SET unique_checks = 1; SET foreign_key_checks = 1; SET autocommit = 1;');
+          conn.release();
+        } catch (_) {}
+        conn = null;
+      }
       if (manualPath && fs.existsSync(manualPath)) {
         try { fs.unlinkSync(manualPath); } catch (_) {}
       }
