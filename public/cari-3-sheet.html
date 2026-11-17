@@ -567,24 +567,78 @@
       background: linear-gradient(90deg, #38bdf8, #34d399);
       transition: width 0.3s ease;
     }
+
+    /* GLOBAL SEARCH AUTOCOMPLETE SUGGESTIONS */
+    .global-suggest-box {
+      position: absolute;
+      top: calc(100% + 6px);
+      left: 0;
+      right: 150px;
+      background: #09111e;
+      border: 1.5px solid rgba(56, 189, 248, 0.4);
+      border-radius: 10px;
+      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.75);
+      z-index: 1000;
+      max-height: 340px;
+      overflow-y: auto;
+      padding: 6px 0;
+    }
+    .suggest-header {
+      padding: 7px 14px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: #94a3b8;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .suggest-item {
+      padding: 9px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      transition: background 0.12s ease;
+      font-size: 0.84rem;
+      color: #f1f5f9;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.05);
+    }
+    .suggest-item:hover, .suggest-item.active {
+      background: rgba(56, 189, 248, 0.14);
+      color: #38bdf8;
+    }
+    .suggest-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 8px;
+      border-radius: 5px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+    .badge-cat-gw { background: rgba(56, 189, 248, 0.15); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.3); }
+    .badge-cat-outlet { background: rgba(52, 211, 153, 0.15); color: #34d399; border: 1px solid rgba(52, 211, 153, 0.3); }
+    .badge-cat-status { background: rgba(251, 191, 36, 0.15); color: #fbbf24; border: 1px solid rgba(251, 191, 36, 0.3); }
+    .badge-cat-dfod { background: rgba(167, 139, 250, 0.15); color: #a78bfa; border: 1px solid rgba(167, 139, 250, 0.3); }
+    .badge-cat-problem { background: rgba(244, 63, 94, 0.15); color: #f87171; border: 1px solid rgba(244, 63, 94, 0.3); }
   </style>
 </head>
 <body>
 
-  <!-- DATALISTS UNTUK DROPDOWN YANG BISA DIKETIK -->
-  <datalist id="dlGwTujuan"></datalist>
-  <datalist id="dlGwAsal"></datalist>
-  <datalist id="dlStatusSimpan"></datalist>
-  <datalist id="dlDfod">
-    <option value="ya">Ya (DFOD)</option>
-    <option value="tidak">Tidak (Non DFOD)</option>
-  </datalist>
-  <datalist id="dlProblem">
-    <option value="ya">Bermasalah (Ya)</option>
-    <option value="tidak">Normal (Tidak)</option>
-  </datalist>
+  <!-- DATALISTS UNTUK DROPDOWN YANG BISA DIKETIK (HANYA MUNCULKAN NILAI RIIL DARI DATABASE) -->
   <datalist id="dlHoldingGw"></datalist>
+  <datalist id="dlStatusSimpan"></datalist>
+  <datalist id="dlDfod"></datalist>
+  <datalist id="dlOutletAsal"></datalist>
   <datalist id="dlNextStop"></datalist>
+  <datalist id="dlGwAsal"></datalist>
+  <datalist id="dlGwTujuan"></datalist>
+  <datalist id="dlOutletTujuan"></datalist>
+  <datalist id="dlProblem"></datalist>
 
   <div class="container">
     <!-- HEADER -->
@@ -615,10 +669,12 @@
       <!-- 1. GLOBAL QUICK SEARCH (MENCARI DI SELURUH 17 KOLOM) -->
       <div class="global-search-box">
         <span class="search-icon-inside">🔍</span>
-        <input type="text" id="inputGlobalQ" class="global-search-input" placeholder="Ketik kata kunci apa saja (Cari di semua 17 kolom: nama gateway, resi, tanggal, outlet, status, DFOD, dll)..." onkeydown="if(event.key==='Enter') lakukanPencarian(1);" />
+        <input type="text" id="inputGlobalQ" class="global-search-input" placeholder="Ketik kata kunci apa saja (Cari di semua 17 kolom: nama gateway, resi, tanggal, outlet, status, DFOD, dll)..." oninput="handleGlobalSearchInput(this.value)" onkeydown="handleGlobalKeydown(event)" autocomplete="off" />
         <button type="button" class="btn btn-search" onclick="lakukanPencarian(1)">
           <span id="btnCariText">🔍 Cari Sekarang</span>
         </button>
+        <!-- DROPDOWN SARAN KATEGORI CERDAS -->
+        <div id="globalSuggestBox" class="global-suggest-box" style="display: none;"></div>
       </div>
 
       <!-- FILTER TOGGLE BAR -->
@@ -691,7 +747,7 @@
         <!-- 8. OUTLET PEMBUKA WAYBILL -->
         <div class="input-group">
           <label>🏪 Outlet Pembuka Waybill</label>
-          <input type="text" id="filterOutletAsal" class="combobox-input" placeholder="Ketik nama/kode outlet buka..." oninput="syncTh('th_outlet_asal', this.value)" />
+          <input type="text" id="filterOutletAsal" list="dlOutletAsal" class="combobox-input" placeholder="Ketik nama/kode outlet buka..." oninput="syncTh('th_outlet_asal', this.value)" />
         </div>
 
         <!-- 9. WAKTU KEDATANGAN -->
@@ -721,7 +777,7 @@
         <!-- 13. OUTLET TUJUAN -->
         <div class="input-group">
           <label>🎯 Outlet Tujuan</label>
-          <input type="text" id="filterOutletTujuan" class="combobox-input" placeholder="Ketik kode/nama outlet tujuan..." oninput="syncTh('th_outlet_tujuan', this.value)" />
+          <input type="text" id="filterOutletTujuan" list="dlOutletTujuan" class="combobox-input" placeholder="Ketik kode/nama outlet tujuan..." oninput="syncTh('th_outlet_tujuan', this.value)" />
         </div>
 
         <!-- 14. FREKUENSI PENGIRIMAN -->
@@ -822,21 +878,21 @@
               </th>
               <th><input type="text" class="th-filter" id="th_waybill" placeholder="🔍 Cari Resi..." oninput="syncDrawer('inputWaybills', this.value)" onkeydown="if(event.key==='Enter') lakukanPencarian(1);" /></th>
               <th><input type="text" class="th-filter" id="th_tanggal_simpan" placeholder="🔍 Tgl Simpan..." oninput="syncDrawer('filterTglSimpan', this.value)" onkeydown="if(event.key==='Enter') lakukanPencarian(1);" /></th>
-              <th><input type="text" class="th-filter" id="th_holding_gw" list="dlHoldingGw" placeholder="Pilih/Ketik PJ..." oninput="syncDrawer('filterHoldingGw', this.value)" onkeydown="if(event.key==='Enter') lakukanPencarian(1);" /></th>
-              <th><input type="text" class="th-filter" id="th_status_simpan" list="dlStatusSimpan" placeholder="Pilih/Ketik Status..." oninput="syncDrawer('filterStatusSimpan', this.value)" onkeydown="if(event.key==='Enter') lakukanPencarian(1);" /></th>
+              <th><input type="text" class="th-filter" id="th_holding_gw" list="dlHoldingGw" placeholder="Pilih/Ketik PJ..." oninput="syncDrawer('filterHoldingGw', this.value)" onchange="lakukanPencarian(1)" onkeydown="if(event.key==='Enter') lakukanPencarian(1);" /></th>
+              <th><input type="text" class="th-filter" id="th_status_simpan" list="dlStatusSimpan" placeholder="Pilih/Ketik Status..." oninput="syncDrawer('filterStatusSimpan', this.value)" onchange="lakukanPencarian(1)" onkeydown="if(event.key==='Enter') lakukanPencarian(1);" /></th>
               <th><input type="text" class="th-filter" id="th_berat" placeholder="Min-Max..." onkeydown="if(event.key==='Enter') lakukanPencarian(1);" title="Contoh: 10 atau 5-20" /></th>
               <th><input type="text" class="th-filter" id="th_volume" placeholder="Min-Max..." onkeydown="if(event.key==='Enter') lakukanPencarian(1);" title="Contoh: 0.1 atau 0.01-0.5" /></th>
-              <th><input type="text" class="th-filter" id="th_is_dfod" list="dlDfod" placeholder="Pilih/Ketik DFOD..." oninput="syncDrawer('filterDfod', this.value)" onkeydown="if(event.key==='Enter') lakukanPencarian(1);" /></th>
+              <th><input type="text" class="th-filter" id="th_is_dfod" list="dlDfod" placeholder="Pilih/Ketik DFOD..." oninput="syncDrawer('filterDfod', this.value)" onchange="lakukanPencarian(1)" onkeydown="if(event.key==='Enter') lakukanPencarian(1);" /></th>
               <th><input type="text" class="th-filter" id="th_tgl_buka" placeholder="🔍 Waktu Buka..." oninput="syncDrawer('filterTglBuka', this.value)" onkeydown="if(event.key==='Enter') lakukanPencarian(1);" /></th>
-              <th><input type="text" class="th-filter" id="th_outlet_asal" placeholder="🔍 Outlet Buka..." oninput="syncDrawer('filterOutletAsal', this.value)" onkeydown="if(event.key==='Enter') lakukanPencarian(1);" /></th>
+              <th><input type="text" class="th-filter" id="th_outlet_asal" list="dlOutletAsal" placeholder="🔍 Outlet Buka..." oninput="syncDrawer('filterOutletAsal', this.value)" onchange="lakukanPencarian(1)" onkeydown="if(event.key==='Enter') lakukanPencarian(1);" /></th>
               <th><input type="text" class="th-filter" id="th_tgl_tiba" placeholder="🔍 Tgl Tiba..." oninput="syncDrawer('filterTglTiba', this.value)" onkeydown="if(event.key==='Enter') lakukanPencarian(1);" /></th>
-              <th><input type="text" class="th-filter" id="th_next_stop" list="dlNextStop" placeholder="Pilih/Ketik Stop..." oninput="syncDrawer('filterNextStop', this.value)" onkeydown="if(event.key==='Enter') lakukanPencarian(1);" /></th>
-              <th><input type="text" class="th-filter" id="th_gw_asal" list="dlGwAsal" placeholder="Pilih/Ketik GW..." oninput="syncDrawer('filterGwAsal', this.value)" onkeydown="if(event.key==='Enter') lakukanPencarian(1);" /></th>
-              <th><input type="text" class="th-filter" id="th_gw_tujuan" list="dlGwTujuan" placeholder="Pilih/Ketik GW..." oninput="syncDrawer('filterGwTujuan', this.value)" onkeydown="if(event.key==='Enter') lakukanPencarian(1);" /></th>
-              <th><input type="text" class="th-filter" id="th_outlet_tujuan" placeholder="🔍 Outlet Tujuan..." oninput="syncDrawer('filterOutletTujuan', this.value)" onkeydown="if(event.key==='Enter') lakukanPencarian(1);" /></th>
+              <th><input type="text" class="th-filter" id="th_next_stop" list="dlNextStop" placeholder="Pilih/Ketik Stop..." oninput="syncDrawer('filterNextStop', this.value)" onchange="lakukanPencarian(1)" onkeydown="if(event.key==='Enter') lakukanPencarian(1);" /></th>
+              <th><input type="text" class="th-filter" id="th_gw_asal" list="dlGwAsal" placeholder="Pilih/Ketik GW..." oninput="syncDrawer('filterGwAsal', this.value)" onchange="lakukanPencarian(1)" onkeydown="if(event.key==='Enter') lakukanPencarian(1);" /></th>
+              <th><input type="text" class="th-filter" id="th_gw_tujuan" list="dlGwTujuan" placeholder="Pilih/Ketik GW..." oninput="syncDrawer('filterGwTujuan', this.value)" onchange="lakukanPencarian(1)" onkeydown="if(event.key==='Enter') lakukanPencarian(1);" /></th>
+              <th><input type="text" class="th-filter" id="th_outlet_tujuan" list="dlOutletTujuan" placeholder="🔍 Outlet Tujuan..." oninput="syncDrawer('filterOutletTujuan', this.value)" onchange="lakukanPencarian(1)" onkeydown="if(event.key==='Enter') lakukanPencarian(1);" /></th>
               <th><input type="text" class="th-filter" id="th_frekuensi_kirim" placeholder="Min Freq..." oninput="syncDrawer('filterFreq', this.value)" onkeydown="if(event.key==='Enter') lakukanPencarian(1);" /></th>
               <th><input type="text" class="th-filter" id="th_durasi_jam" placeholder="Min-Max Jam..." onkeydown="if(event.key==='Enter') lakukanPencarian(1);" title="Contoh: 24 atau 12-48" /></th>
-              <th><input type="text" class="th-filter" id="th_is_problem" list="dlProblem" placeholder="Pilih Masalah..." oninput="syncDrawer('filterProblem', this.value)" onkeydown="if(event.key==='Enter') lakukanPencarian(1);" /></th>
+              <th><input type="text" class="th-filter" id="th_is_problem" list="dlProblem" placeholder="Pilih Masalah..." oninput="syncDrawer('filterProblem', this.value)" onchange="lakukanPencarian(1)" onkeydown="if(event.key==='Enter') lakukanPencarian(1);" /></th>
             </tr>
           </thead>
           <tbody id="tbodyHasil">
@@ -994,27 +1050,223 @@
         const json = await res.json();
         if (!json.success) return;
 
+        window.dropdownCache = json;
+
         document.getElementById('statTotalRows').textContent = `${(json.totalRows || 0).toLocaleString('id-ID')} Waybill di Database`;
 
         const populateDatalist = (dlId, items) => {
           const dl = document.getElementById(dlId);
-          if (!dl || !items) return;
+          if (!dl || !items || !Array.isArray(items)) return;
           dl.innerHTML = items.map(val => `<option value="${escapeHtml(val)}">`).join('');
         };
 
-        if (json.gateways) {
-          populateDatalist('dlGwTujuan', json.gateways);
-          populateDatalist('dlGwAsal', json.gateways);
-          populateDatalist('dlNextStop', json.gateways);
-        }
-
-        if (json.statuses) {
-          populateDatalist('dlStatusSimpan', json.statuses);
-        }
+        if (json.holdingGws) populateDatalist('dlHoldingGw', json.holdingGws);
+        if (json.statuses) populateDatalist('dlStatusSimpan', json.statuses);
+        if (json.dfods) populateDatalist('dlDfod', json.dfods);
+        if (json.outletsAsal) populateDatalist('dlOutletAsal', json.outletsAsal);
+        if (json.nextStops) populateDatalist('dlNextStop', json.nextStops);
+        if (json.gwAsals) populateDatalist('dlGwAsal', json.gwAsals);
+        if (json.gwTujuans) populateDatalist('dlGwTujuan', json.gwTujuans);
+        if (json.outletsTujuan) populateDatalist('dlOutletTujuan', json.outletsTujuan);
+        if (json.problems) populateDatalist('dlProblem', json.problems);
       } catch (e) {
         console.warn('loadInitialData warning:', e);
       }
     }
+
+    // AUTOCOMPLETE / SUGGESTION PENCARIAN CERDAS (Ketik Langsung Muncul Kategori)
+    let suggestDebounce = null;
+    let currentSuggestIndex = -1;
+
+    function handleGlobalSearchInput(val) {
+      clearTimeout(suggestDebounce);
+      const q = (val || '').trim().toLowerCase();
+      const box = document.getElementById('globalSuggestBox');
+      if (!box) return;
+
+      if (q.length < 1) {
+        box.style.display = 'none';
+        box.innerHTML = '';
+        return;
+      }
+
+      suggestDebounce = setTimeout(() => {
+        renderGlobalSuggestions(q);
+      }, 80);
+    }
+
+    function renderGlobalSuggestions(q) {
+      const box = document.getElementById('globalSuggestBox');
+      if (!box || !window.dropdownCache) return;
+
+      const data = window.dropdownCache;
+      const results = [];
+
+      // Cari di setiap kategori riil yang ada di database
+      (data.statuses || []).forEach(st => {
+        if (st && st.toLowerCase().includes(q)) {
+          results.push({ category: 'Status Simpan', key: 'status_simpan', value: st, icon: '📦', badgeClass: 'badge-cat-status' });
+        }
+      });
+
+      (data.gwTujuans || []).forEach(gw => {
+        if (gw && gw.toLowerCase().includes(q)) {
+          results.push({ category: 'Gateway Tujuan', key: 'gw_tujuan', value: gw, icon: '📍', badgeClass: 'badge-cat-gw' });
+        }
+      });
+
+      (data.gwAsals || []).forEach(gw => {
+        if (gw && gw.toLowerCase().includes(q)) {
+          results.push({ category: 'Gateway Asal', key: 'gw_asal', value: gw, icon: '🛫', badgeClass: 'badge-cat-gw' });
+        }
+      });
+
+      (data.holdingGws || []).forEach(h => {
+        if (h && h.toLowerCase().includes(q)) {
+          results.push({ category: 'Outlet PJ', key: 'holding_gw', value: h, icon: '🏢', badgeClass: 'badge-cat-outlet' });
+        }
+      });
+
+      (data.nextStops || []).forEach(ns => {
+        if (ns && ns.toLowerCase().includes(q)) {
+          results.push({ category: 'Next Stop', key: 'next_stop', value: ns, icon: '🛑', badgeClass: 'badge-cat-outlet' });
+        }
+      });
+
+      (data.outletsTujuan || []).forEach(ot => {
+        if (ot && ot.toLowerCase().includes(q)) {
+          results.push({ category: 'Outlet Tujuan', key: 'outlet_tujuan', value: ot, icon: '🎯', badgeClass: 'badge-cat-outlet' });
+        }
+      });
+
+      (data.outletsAsal || []).forEach(oa => {
+        if (oa && oa.toLowerCase().includes(q)) {
+          results.push({ category: 'Outlet Buka', key: 'outlet_asal', value: oa, icon: '🏪', badgeClass: 'badge-cat-outlet' });
+        }
+      });
+
+      (data.dfods || []).forEach(df => {
+        if (df && df.toLowerCase().includes(q)) {
+          results.push({ category: 'DFOD', key: 'is_dfod', value: df, icon: '💳', badgeClass: 'badge-cat-dfod' });
+        }
+      });
+
+      (data.problems || []).forEach(pb => {
+        if (pb && pb.toLowerCase().includes(q)) {
+          results.push({ category: 'Bermasalah', key: 'is_problem', value: pb, icon: '⚠️', badgeClass: 'badge-cat-problem' });
+        }
+      });
+
+      if (results.length === 0) {
+        box.innerHTML = `
+          <div style="padding: 10px 14px; font-size: 0.8rem; color: #94a3b8;">
+            Tidak ditemukan kategori khusus untuk "<b>${escapeHtml(q)}</b>". Tekan <kbd style="background:#1e293b;padding:2px 6px;border-radius:4px;color:#38bdf8;">Enter</kbd> untuk mencari teks ini di seluruh 17 kolom.
+          </div>
+        `;
+        box.style.display = 'block';
+        return;
+      }
+
+      // Tampilkan maksimal 14 opsi kategori teratas
+      const slice = results.slice(0, 14);
+      currentSuggestIndex = -1;
+
+      let html = `
+        <div class="suggest-header">
+          <span>💡 Kategori Ditemukan (${results.length})</span>
+          <span style="font-size: 0.68rem; color: #38bdf8;">Klik salah satu untuk filter instan</span>
+        </div>
+      `;
+
+      slice.forEach((item, idx) => {
+        html += `
+          <div class="suggest-item" id="suggestItem_${idx}" onclick="applyCategoryFilter('${item.key}', '${escapeHtml(item.value)}')">
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <span class="suggest-badge ${item.badgeClass}">${item.icon} ${item.category}</span>
+              <span style="font-weight: 700; color: #f8fafc;">${highlightMatch(item.value, q)}</span>
+            </div>
+            <span style="font-size: 0.72rem; color: #64748b;">Pilih &amp; Cari &rarr;</span>
+          </div>
+        `;
+      });
+
+      box.innerHTML = html;
+      box.style.display = 'block';
+    }
+
+    function highlightMatch(text, query) {
+      if (!query || !text) return escapeHtml(text || '');
+      const regex = new RegExp(`(${escapeRegex(query)})`, 'gi');
+      return escapeHtml(text).replace(regex, '<span style="color:#38bdf8;text-decoration:underline;">$1</span>');
+    }
+
+    function escapeRegex(str) {
+      return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    }
+
+    function applyCategoryFilter(key, val) {
+      const box = document.getElementById('globalSuggestBox');
+      if (box) box.style.display = 'none';
+
+      const mapping = {
+        'holding_gw': { th: 'th_holding_gw', dr: 'filterHoldingGw' },
+        'status_simpan': { th: 'th_status_simpan', dr: 'filterStatusSimpan' },
+        'is_dfod': { th: 'th_is_dfod', dr: 'filterDfod' },
+        'outlet_asal': { th: 'th_outlet_asal', dr: 'filterOutletAsal' },
+        'next_stop': { th: 'th_next_stop', dr: 'filterNextStop' },
+        'gw_asal': { th: 'th_gw_asal', dr: 'filterGwAsal' },
+        'gw_tujuan': { th: 'th_gw_tujuan', dr: 'filterGwTujuan' },
+        'outlet_tujuan': { th: 'th_outlet_tujuan', dr: 'filterOutletTujuan' },
+        'is_problem': { th: 'th_is_problem', dr: 'filterProblem' }
+      };
+
+      const target = mapping[key];
+      if (target) {
+        const elTh = document.getElementById(target.th);
+        const elDr = document.getElementById(target.dr);
+        if (elTh) elTh.value = val;
+        if (elDr) elDr.value = val;
+      }
+
+      document.getElementById('inputGlobalQ').value = '';
+      lakukanPencarian(1);
+    }
+
+    function handleGlobalKeydown(e) {
+      const box = document.getElementById('globalSuggestBox');
+      const isOpen = box && box.style.display !== 'none';
+      const items = box ? box.querySelectorAll('.suggest-item') : [];
+
+      if (e.key === 'ArrowDown' && isOpen && items.length > 0) {
+        e.preventDefault();
+        currentSuggestIndex = (currentSuggestIndex + 1) % items.length;
+        items.forEach((it, idx) => it.classList.toggle('active', idx === currentSuggestIndex));
+        items[currentSuggestIndex].scrollIntoView({ block: 'nearest' });
+      } else if (e.key === 'ArrowUp' && isOpen && items.length > 0) {
+        e.preventDefault();
+        currentSuggestIndex = (currentSuggestIndex - 1 + items.length) % items.length;
+        items.forEach((it, idx) => it.classList.toggle('active', idx === currentSuggestIndex));
+        items[currentSuggestIndex].scrollIntoView({ block: 'nearest' });
+      } else if (e.key === 'Enter') {
+        if (isOpen && currentSuggestIndex >= 0 && items[currentSuggestIndex]) {
+          e.preventDefault();
+          items[currentSuggestIndex].click();
+        } else {
+          if (box) box.style.display = 'none';
+          lakukanPencarian(1);
+        }
+      } else if (e.key === 'Escape') {
+        if (box) box.style.display = 'none';
+      }
+    }
+
+    document.addEventListener('click', (e) => {
+      const box = document.getElementById('globalSuggestBox');
+      const input = document.getElementById('inputGlobalQ');
+      if (box && !box.contains(e.target) && e.target !== input) {
+        box.style.display = 'none';
+      }
+    });
 
     function getFilterPayload() {
       // Prioritize table header filters if filled, otherwise use drawer filters
@@ -1316,6 +1568,9 @@
       document.getElementById('inputDurasiMin').value = '';
       document.getElementById('inputDurasiMax').value = '';
       document.getElementById('filterProblem').value = '';
+      // Global suggest box
+      const box = document.getElementById('globalSuggestBox');
+      if (box) box.style.display = 'none';
       // Table Header Row
       document.querySelectorAll('.th-filter').forEach(inp => inp.value = '');
       // Sort

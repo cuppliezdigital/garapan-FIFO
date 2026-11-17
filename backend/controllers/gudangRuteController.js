@@ -423,11 +423,31 @@ async function importExcelData(req, res) {
       isProcessingQueue = false;
     }
 
+    const setHoldingGw = new Set();
+    const setStatusSimpan = new Set();
+    const setDfod = new Set();
+    const setOutletAsal = new Set();
+    const setNextStop = new Set();
+    const setGwAsal = new Set();
+    const setGwTujuan = new Set();
+    const setOutletTujuan = new Set();
+    const setProblem = new Set();
+
     rl.on('line', (line) => {
       if (!line) return;
       const row = line.split('\t');
       if (row.length < 2) return;
       buffer.push(row);
+
+      if (row[2]) setHoldingGw.add(row[2]);
+      if (row[3]) setStatusSimpan.add(row[3]);
+      if (row[6]) setDfod.add(row[6]);
+      if (row[8]) setOutletAsal.add(row[8]);
+      if (row[10]) setNextStop.add(row[10]);
+      if (row[11]) setGwAsal.add(row[11]);
+      if (row[12]) setGwTujuan.add(row[12]);
+      if (row[13]) setOutletTujuan.add(row[13]);
+      if (row[17]) setProblem.add(row[17]);
 
       if (buffer.length >= BATCH_SIZE) {
         queue.push(buffer);
@@ -555,6 +575,28 @@ async function importExcelData(req, res) {
           durationSec,
           message: `Selesai! ${totalInserted.toLocaleString('id-ID')} waybill berhasil diimpor & ${enrichedCount.toLocaleString('id-ID')} ter-enrich otomatis.`
         };
+
+        // Update dropdown cache so UI immediately gets the exact list of values from the new file
+        cachedCariDropdowns = {
+          success: true,
+          totalRows: totalInserted,
+          holdingGws: Array.from(setHoldingGw).sort(),
+          statuses: Array.from(setStatusSimpan).sort(),
+          dfods: Array.from(setDfod).sort(),
+          gwAsals: Array.from(setGwAsal).sort(),
+          gwTujuans: Array.from(setGwTujuan).sort(),
+          nextStops: Array.from(setNextStop).sort(),
+          problems: Array.from(setProblem).sort(),
+          outletsAsal: Array.from(setOutletAsal).sort(),
+          outletsTujuan: Array.from(setOutletTujuan).sort(),
+          generatedAt: new Date().toISOString()
+        };
+        lastCariDropdownsFetch = Date.now();
+        try {
+          const dataDir = path.dirname(CARI_DROPDOWNS_CACHE_FILE);
+          if (!fs.existsSync(dataDir)) fs.mkdirSync(dataDir, { recursive: true });
+          fs.writeFileSync(CARI_DROPDOWNS_CACHE_FILE, JSON.stringify(cachedCariDropdowns, null, 2), 'utf8');
+        } catch (_) {}
 
         // Auto-trigger background unmasking runner for remaining unenriched waybills
         try {
@@ -2357,6 +2399,7 @@ async function instantDbEnrich(req, res) {
 }
 
 // Standalone 3-Sheet Search & Export Tool (17 Columns only)
+const CARI_DROPDOWNS_CACHE_FILE = path.join(__dirname, '..', 'data', 'cari_dropdown_cache.json');
 let cachedCariDropdowns = null;
 let lastCariDropdownsFetch = 0;
 const CARI_DROPDOWNS_TTL = 30 * 60 * 1000; // 30 mins
@@ -2368,17 +2411,49 @@ async function getCariDropdowns(req, res) {
       return res.json(cachedCariDropdowns);
     }
 
-    const [gwRows] = await db.query('SELECT DISTINCT gw_tujuan FROM gudang_rute_inventory WHERE gw_tujuan IS NOT NULL AND gw_tujuan != "" ORDER BY gw_tujuan ASC LIMIT 200');
-    const [stRows] = await db.query('SELECT DISTINCT status_simpan FROM gudang_rute_inventory WHERE status_simpan IS NOT NULL AND status_simpan != "" ORDER BY status_simpan ASC LIMIT 50');
+    if (fs.existsSync(CARI_DROPDOWNS_CACHE_FILE)) {
+      try {
+        const raw = fs.readFileSync(CARI_DROPDOWNS_CACHE_FILE, 'utf8');
+        cachedCariDropdowns = JSON.parse(raw);
+        lastCariDropdownsFetch = now;
+        return res.json(cachedCariDropdowns);
+      } catch (readErr) {
+        console.warn('Error reading cari_dropdown_cache.json:', readErr.message);
+      }
+    }
+
     const [totRow] = await db.query('SELECT COUNT(*) as total FROM gudang_rute_inventory');
+    const [holdingGws] = await db.query("SELECT DISTINCT holding_gw FROM gudang_rute_inventory WHERE holding_gw IS NOT NULL AND holding_gw != '' ORDER BY holding_gw ASC LIMIT 2000");
+    const [statuses] = await db.query("SELECT DISTINCT status_simpan FROM gudang_rute_inventory WHERE status_simpan IS NOT NULL AND status_simpan != '' ORDER BY status_simpan ASC");
+    const [dfods] = await db.query("SELECT DISTINCT is_dfod FROM gudang_rute_inventory WHERE is_dfod IS NOT NULL AND is_dfod != '' ORDER BY is_dfod ASC");
+    const [gwAsals] = await db.query("SELECT DISTINCT gw_asal FROM gudang_rute_inventory WHERE gw_asal IS NOT NULL AND gw_asal != '' ORDER BY gw_asal ASC LIMIT 500");
+    const [gwTujuans] = await db.query("SELECT DISTINCT gw_tujuan FROM gudang_rute_inventory WHERE gw_tujuan IS NOT NULL AND gw_tujuan != '' ORDER BY gw_tujuan ASC LIMIT 500");
+    const [nextStops] = await db.query("SELECT DISTINCT next_stop FROM gudang_rute_inventory WHERE next_stop IS NOT NULL AND next_stop != '' ORDER BY next_stop ASC LIMIT 2000");
+    const [problems] = await db.query("SELECT DISTINCT is_problem FROM gudang_rute_inventory WHERE is_problem IS NOT NULL AND is_problem != '' ORDER BY is_problem ASC");
+    const [outletsAsal] = await db.query("SELECT DISTINCT outlet_asal FROM gudang_rute_inventory WHERE outlet_asal IS NOT NULL AND outlet_asal != '' ORDER BY outlet_asal ASC LIMIT 2000");
+    const [outletsTujuan] = await db.query("SELECT DISTINCT outlet_tujuan FROM gudang_rute_inventory WHERE outlet_tujuan IS NOT NULL AND outlet_tujuan != '' ORDER BY outlet_tujuan ASC LIMIT 2000");
 
     cachedCariDropdowns = {
       success: true,
       totalRows: totRow[0]?.total || 0,
-      gateways: gwRows.map(r => r.gw_tujuan),
-      statuses: stRows.map(r => r.status_simpan)
+      holdingGws: holdingGws.map(r => r.holding_gw),
+      statuses: statuses.map(r => r.status_simpan),
+      dfods: dfods.map(r => r.is_dfod),
+      gwAsals: gwAsals.map(r => r.gw_asal),
+      gwTujuans: gwTujuans.map(r => r.gw_tujuan),
+      nextStops: nextStops.map(r => r.next_stop),
+      problems: problems.map(r => r.is_problem),
+      outletsAsal: outletsAsal.map(r => r.outlet_asal),
+      outletsTujuan: outletsTujuan.map(r => r.outlet_tujuan),
+      generatedAt: new Date().toISOString()
     };
     lastCariDropdownsFetch = now;
+
+    try {
+      const dataDir = path.dirname(CARI_DROPDOWNS_CACHE_FILE);
+      if (!fs.existsSync(dataDir)) fs.mkdirSync(dataDir, { recursive: true });
+      fs.writeFileSync(CARI_DROPDOWNS_CACHE_FILE, JSON.stringify(cachedCariDropdowns, null, 2), 'utf8');
+    } catch (_) {}
 
     res.json(cachedCariDropdowns);
   } catch (err) {
