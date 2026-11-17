@@ -2511,21 +2511,57 @@ function build3SheetConditions(body) {
     params.push(term, term, term, term, term, term, term, term, term, term, term, term, term);
   }
 
-  // 2. Waybill filter (supports multi-paste or single prefix/wildcard)
+  // 2. Waybill filter (mendukung awalan, tengahan, akhiran, wildcard, atau multi-paste)
   if (waybills && waybills.trim()) {
-    const tokens = waybills.split(/[\r\n,;\s]+/).map(s => s.trim().replace(/[^a-zA-Z0-9*]/g, '')).filter(Boolean);
+    const rawInput = waybills.trim();
+    const tokens = rawInput.split(/[\r\n,;\s]+/).map(s => s.trim()).filter(Boolean);
     if (tokens.length === 1) {
-      const raw = tokens[0];
-      if (raw.includes('*')) {
+      let raw = tokens[0].replace(/[^a-zA-Z0-9*%\^$]/g, '');
+      if (raw.startsWith('^')) {
+        // Awalan eksplisit misal ^5707 -> '5707%'
+        const val = raw.substring(1).replace(/[%*]/g, '');
         conditions.push('g.waybill LIKE ?');
-        params.push(raw.replace(/\*/g, '%'));
+        params.push(`${val}%`);
+      } else if (raw.endsWith('$')) {
+        // Akhiran eksplisit misal 575$ -> '%575'
+        const val = raw.slice(0, -1).replace(/[%*]/g, '');
+        conditions.push('g.waybill LIKE ?');
+        params.push(`%${val}`);
+      } else if (raw.includes('*') || raw.includes('%')) {
+        // Wildcard dengan * atau %:
+        // *8277* -> '%8277%' (tengahan)
+        // *575   -> '%575'   (akhiran)
+        // 5707*  -> '5707%'  (awalan)
+        const pattern = raw.replace(/\*/g, '%');
+        conditions.push('g.waybill LIKE ?');
+        params.push(pattern);
       } else {
+        // Default tanpa tanda: Awalan atau Exact Match
         conditions.push('(g.waybill = ? OR g.waybill LIKE ?)');
         params.push(raw, `${raw}%`);
       }
     } else if (tokens.length > 1) {
-      conditions.push('g.waybill IN (?)');
-      params.push(tokens.slice(0, 1000));
+      // Tempel banyak nomor resi sekaligus (Bulk Paste)
+      const hasWildcard = tokens.some(t => t.includes('*') || t.includes('%'));
+      if (hasWildcard) {
+        const orLikes = [];
+        tokens.slice(0, 50).forEach(t => {
+          const pat = t.replace(/[^a-zA-Z0-9*%\^$]/g, '').replace(/\*/g, '%');
+          if (pat) {
+            orLikes.push('g.waybill LIKE ?');
+            params.push(pat.includes('%') ? pat : `${pat}%`);
+          }
+        });
+        if (orLikes.length > 0) {
+          conditions.push(`(${orLikes.join(' OR ')})`);
+        }
+      } else {
+        const cleaned = tokens.map(t => t.replace(/[^a-zA-Z0-9]/g, '')).filter(Boolean);
+        if (cleaned.length > 0) {
+          conditions.push('g.waybill IN (?)');
+          params.push(cleaned.slice(0, 1000));
+        }
+      }
     }
   }
 

@@ -491,7 +491,28 @@
       85% { opacity: 1; transform: translateY(0); }
       100% { opacity: 0; transform: translateY(-4px); }
     }
+
+    /* CHIP FORMAT POTONGAN RESI */
+    .btn-chip {
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      color: #38bdf8;
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      font-family: inherit;
+    }
+    .btn-chip:hover {
+      background: #38bdf8;
+      color: #020617;
+      border-color: #38bdf8;
+    }
+    .btn-chip code {
       font-family: 'JetBrains Mono', monospace;
+      font-weight: 700;
     }
 
     /* PAGINATION */
@@ -740,10 +761,18 @@
 
       <!-- SPECIFIC 17-COLUMN FILTERS DRAWER (COLLAPSIBLE) -->
       <div id="filtersDrawer" class="filters-drawer" style="display: none;">
-        <!-- WAYBILL (MULTI-PASTE) -->
+        <!-- WAYBILL (MULTI-PASTE & POTONGAN RESI) -->
         <div class="input-group drawer-col-full">
-          <label>🎯 Tempel / Ketik Nomor Waybill (Bisa Banyak Resi Sekaligus)</label>
-          <textarea id="inputWaybills" class="input-textarea" placeholder="Paste nomor resi di sini (1 nomor atau ratusan resi dipisah enter/koma/spasi)..." oninput="handleDrawerLiveInput('th_waybill', this.value)"></textarea>
+          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 6px;">
+            <label style="margin-bottom: 0;">🎯 Tempel / Ketik Nomor Waybill (Bisa Banyak Resi Sekaligus / Potongan Resi)</label>
+            <div style="display: flex; gap: 6px; align-items: center; font-size: 0.74rem;">
+              <span style="color: #94a3b8;">Format Potongan:</span>
+              <button type="button" class="btn-chip" onclick="applyWbPattern('prefix')" title="Cari resi yang diawali nomor ini">Awalan (<code>5707*</code>)</button>
+              <button type="button" class="btn-chip" onclick="applyWbPattern('contains')" title="Cari resi yang mengandung nomor ini di tengah/mana saja">Tengahan (<code>*8277*</code>)</button>
+              <button type="button" class="btn-chip" onclick="applyWbPattern('suffix')" title="Cari resi yang diakhiri nomor ini">Akhiran (<code>*575</code>)</button>
+            </div>
+          </div>
+          <textarea id="inputWaybills" class="input-textarea" placeholder="Paste nomor resi di sini (1 nomor, potongan resi, atau ratusan resi dipisah enter/koma/spasi)...&#10;Contoh Potongan: Awalan: 5707 atau 5707* | Tengahan: *8277* | Akhiran: *575 (bisa pakai * atau %)" oninput="handleDrawerLiveInput('th_waybill', this.value)"></textarea>
         </div>
 
         <!-- 1. TANGGAL SIMPAN -->
@@ -937,7 +966,7 @@
               <th style="text-align: center;">
                 <button type="button" class="btn-clear-th" onclick="resetForm()" title="Reset semua filter">✕</button>
               </th>
-              <th><input type="text" class="th-filter" id="th_waybill" placeholder="🔍 Cari Resi..." oninput="handleLiveFilterInput('inputWaybills', this.value)" onkeydown="if(event.key==='Enter') lakukanPencarian(1);" /></th>
+              <th><input type="text" class="th-filter" id="th_waybill" placeholder="🔍 Resi: 5707 / *tengah* / *akhir" title="Tips Potongan Resi:&#10;• Awalan: 5707 atau 5707*&#10;• Tengahan: *8277*&#10;• Akhiran: *575&#10;(Bisa pakai tanda * atau %)" oninput="handleLiveFilterInput('inputWaybills', this.value)" onkeydown="if(event.key==='Enter') lakukanPencarian(1);" /></th>
               <th><input type="text" class="th-filter" id="th_tanggal_simpan" placeholder="🔍 Tgl Simpan..." oninput="handleLiveFilterInput('filterTglSimpan', this.value)" onkeydown="if(event.key==='Enter') lakukanPencarian(1);" /></th>
               <th><input type="text" class="th-filter" id="th_holding_gw" list="dlHoldingGw" placeholder="Pilih/Ketik PJ..." oninput="handleLiveFilterInput('filterHoldingGw', this.value)" onchange="lakukanPencarian(1)" onkeydown="if(event.key==='Enter') lakukanPencarian(1);" /></th>
               <th><input type="text" class="th-filter" id="th_status_simpan" list="dlStatusSimpan" placeholder="Pilih/Ketik Status..." oninput="handleLiveFilterInput('filterStatusSimpan', this.value)" onchange="lakukanPencarian(1)" onkeydown="if(event.key==='Enter') lakukanPencarian(1);" /></th>
@@ -1110,6 +1139,31 @@
       liveFilterDebounce = setTimeout(() => {
         lakukanPencarian(1);
       }, 220);
+    }
+
+    // POLA POTONGAN RESI (AWALAN / TENGAHAN / AKHIRAN)
+    function applyWbPattern(mode) {
+      const elTh = document.getElementById('th_waybill');
+      const elDr = document.getElementById('inputWaybills');
+      let val = (elTh?.value || elDr?.value || '').trim();
+
+      val = val.replace(/[*%^$]/g, '').trim();
+      if (!val) {
+        val = (mode === 'prefix') ? '5707' : (mode === 'contains') ? '8277' : '575';
+      }
+
+      let formatted = '';
+      if (mode === 'prefix') {
+        formatted = `${val}*`;
+      } else if (mode === 'contains') {
+        formatted = `*${val}*`;
+      } else if (mode === 'suffix') {
+        formatted = `*${val}`;
+      }
+
+      if (elTh) elTh.value = formatted;
+      if (elDr) elDr.value = formatted;
+      lakukanPencarian(1);
     }
 
     // SALIN SELURUH NOMOR AWB (WAYBILL) DARI HASIL PENCARIAN
