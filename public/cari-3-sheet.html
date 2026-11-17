@@ -34,16 +34,20 @@
       min-height: 100vh;
       display: flex;
       flex-direction: column;
-      padding: 16px;
+      padding: 6px 10px;
+      margin: 0;
+      box-sizing: border-box;
     }
 
     .container {
-      max-width: 1850px;
-      margin: 0 auto;
+      max-width: 100%;
       width: 100%;
+      margin: 0;
+      padding: 0;
       display: flex;
       flex-direction: column;
-      gap: 14px;
+      gap: 10px;
+      box-sizing: border-box;
     }
 
     /* HEADER */
@@ -313,15 +317,17 @@
     .table-card {
       background: var(--bg-card);
       border: 1px solid var(--border-color);
-      border-radius: 14px;
+      border-radius: 12px;
       overflow: hidden;
       display: flex;
       flex-direction: column;
       box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+      width: 100%;
+      box-sizing: border-box;
     }
 
     .table-header-info {
-      padding: 12px 18px;
+      padding: 10px 14px;
       background: rgba(15, 23, 42, 0.95);
       border-bottom: 1px solid rgba(148, 163, 184, 0.15);
       display: flex;
@@ -335,13 +341,14 @@
 
     .table-container {
       overflow-x: auto;
-      max-height: 65vh;
+      max-height: calc(100vh - 250px);
+      width: 100%;
     }
 
     table {
       width: 100%;
       border-collapse: collapse;
-      font-size: 0.78rem;
+      font-size: 0.74rem;
       text-align: left;
       white-space: nowrap;
     }
@@ -352,10 +359,10 @@
       top: 0;
       background: #0f172a;
       color: #94a3b8;
-      font-size: 0.7rem;
+      font-size: 0.68rem;
       text-transform: uppercase;
-      letter-spacing: 0.04em;
-      padding: 10px 10px;
+      letter-spacing: 0.03em;
+      padding: 7px 6px;
       border-bottom: 1px solid rgba(56, 189, 248, 0.2);
       cursor: pointer;
       user-select: none;
@@ -367,20 +374,21 @@
     /* INLINE FILTER ROW (EXCEL STYLE - DI BAWAH JUDUL SETIAP KOLOM) */
     thead tr.th-filter-row th {
       position: sticky;
-      top: 41px;
+      top: 35px;
       background: #09111e;
-      padding: 5px 6px;
+      padding: 4px 5px;
       border-bottom: 2px solid rgba(56, 189, 248, 0.4);
       z-index: 9;
     }
 
     .th-filter {
       width: 100%;
-      min-width: 90px;
-      padding: 5px 8px;
-      font-size: 0.74rem;
+      box-sizing: border-box;
+      min-width: 45px;
+      padding: 4px 6px;
+      font-size: 0.72rem;
       font-weight: 600;
-      border-radius: 6px;
+      border-radius: 5px;
       background: #030712;
       color: #f8fafc;
       border: 1px solid rgba(148, 163, 184, 0.25);
@@ -395,21 +403,21 @@
     }
     .th-filter::placeholder {
       color: #64748b;
-      font-size: 0.7rem;
+      font-size: 0.68rem;
     }
 
     .btn-clear-th {
       background: rgba(244, 63, 94, 0.15);
       border: 1px solid rgba(244, 63, 94, 0.35);
       color: #f87171;
-      border-radius: 5px;
-      width: 24px;
-      height: 24px;
+      border-radius: 4px;
+      width: 22px;
+      height: 22px;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       cursor: pointer;
-      font-size: 0.75rem;
+      font-size: 0.7rem;
       font-weight: 700;
       margin: 0 auto;
     }
@@ -422,8 +430,9 @@
     tbody tr:hover { background: rgba(56, 189, 248, 0.06); }
 
     tbody td {
-      padding: 8px 10px;
+      padding: 5px 6px;
       color: #e2e8f0;
+      font-size: 0.74rem;
     }
 
     .badge-wb {
@@ -431,14 +440,57 @@
       font-weight: 700;
       color: #38bdf8;
       background: rgba(56, 189, 248, 0.1);
-      padding: 2px 7px;
-      border-radius: 5px;
+      padding: 2px 6px;
+      border-radius: 4px;
       border: 1px solid rgba(56, 189, 248, 0.25);
+      font-size: 0.74rem;
+      user-select: all;
     }
 
     .badge-durasi {
       font-weight: 800;
       color: #fbbf24;
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* FITUR SALIN AWB */
+    .btn-copy-awb {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 6px 14px;
+      border-radius: 7px;
+      background: rgba(16, 185, 129, 0.18);
+      border: 1px solid rgba(52, 211, 153, 0.45);
+      color: #34d399;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      font-family: inherit;
+    }
+    .btn-copy-awb:hover {
+      background: #10b981;
+      color: #fff;
+      box-shadow: 0 0 14px rgba(16, 185, 129, 0.45);
+      transform: translateY(-1px);
+    }
+    .toast-salin {
+      background: rgba(16, 185, 129, 0.25);
+      border: 1px solid #10b981;
+      color: #34d399;
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 4px 12px;
+      border-radius: 6px;
+      animation: fadeInOut 2.8s ease forwards;
+    }
+    @keyframes fadeInOut {
+      0% { opacity: 0; transform: translateY(-4px); }
+      15% { opacity: 1; transform: translateY(0); }
+      85% { opacity: 1; transform: translateY(0); }
+      100% { opacity: 0; transform: translateY(-4px); }
+    }
       font-family: 'JetBrains Mono', monospace;
     }
 
@@ -691,34 +743,34 @@
         <!-- WAYBILL (MULTI-PASTE) -->
         <div class="input-group drawer-col-full">
           <label>🎯 Tempel / Ketik Nomor Waybill (Bisa Banyak Resi Sekaligus)</label>
-          <textarea id="inputWaybills" class="input-textarea" placeholder="Paste nomor resi di sini (1 nomor atau ratusan resi dipisah enter/koma/spasi)..."></textarea>
+          <textarea id="inputWaybills" class="input-textarea" placeholder="Paste nomor resi di sini (1 nomor atau ratusan resi dipisah enter/koma/spasi)..." oninput="handleDrawerLiveInput('th_waybill', this.value)"></textarea>
         </div>
 
         <!-- 1. TANGGAL SIMPAN -->
         <div class="input-group">
           <label>📅 Tanggal Simpan Gudang</label>
-          <input type="text" id="filterTglSimpan" class="combobox-input" placeholder="Ketik tanggal (misal: 2026-11-13)..." oninput="syncTh('th_tanggal_simpan', this.value)" />
+          <input type="text" id="filterTglSimpan" class="combobox-input" placeholder="Ketik tanggal (misal: 2026-11-13)..." oninput="handleDrawerLiveInput('th_tanggal_simpan', this.value)" />
         </div>
 
         <!-- 2. OUTLET PENANGGUNGJAWAB -->
         <div class="input-group">
           <label>🏢 Outlet Penanggungjawab (Outlet PJ)</label>
-          <input type="text" id="filterHoldingGw" list="dlHoldingGw" class="combobox-input" placeholder="Ketik atau pilih Outlet PJ..." oninput="syncTh('th_holding_gw', this.value)" />
+          <input type="text" id="filterHoldingGw" list="dlHoldingGw" class="combobox-input" placeholder="Ketik atau pilih Outlet PJ..." oninput="handleDrawerLiveInput('th_holding_gw', this.value)" onchange="lakukanPencarian(1)" />
         </div>
 
         <!-- 3. STATUS SIMPAN GUDANG -->
         <div class="input-group">
           <label>📦 Status Simpan Gudang</label>
-          <input type="text" id="filterStatusSimpan" list="dlStatusSimpan" class="combobox-input" placeholder="Ketik atau pilih status..." oninput="syncTh('th_status_simpan', this.value)" />
+          <input type="text" id="filterStatusSimpan" list="dlStatusSimpan" class="combobox-input" placeholder="Ketik atau pilih status..." oninput="handleDrawerLiveInput('th_status_simpan', this.value)" onchange="lakukanPencarian(1)" />
         </div>
 
         <!-- 4. BERAT BIAYA (KG) -->
         <div class="input-group">
           <label>⚖️ Berat Biaya (kg)</label>
           <div style="display: flex; gap: 6px; align-items: center;">
-            <input type="number" id="filterBeratMin" class="combobox-input" placeholder="Min kg" step="0.1" />
+            <input type="number" id="filterBeratMin" class="combobox-input" placeholder="Min kg" step="0.1" oninput="triggerLiveSearch()" />
             <span style="color: #64748b;">-</span>
-            <input type="number" id="filterBeratMax" class="combobox-input" placeholder="Max kg" step="0.1" />
+            <input type="number" id="filterBeratMax" class="combobox-input" placeholder="Max kg" step="0.1" oninput="triggerLiveSearch()" />
           </div>
         </div>
 
@@ -726,80 +778,80 @@
         <div class="input-group">
           <label>📐 Volume (m³)</label>
           <div style="display: flex; gap: 6px; align-items: center;">
-            <input type="number" id="filterVolumeMin" class="combobox-input" placeholder="Min m³" step="0.001" />
+            <input type="number" id="filterVolumeMin" class="combobox-input" placeholder="Min m³" step="0.001" oninput="triggerLiveSearch()" />
             <span style="color: #64748b;">-</span>
-            <input type="number" id="filterVolumeMax" class="combobox-input" placeholder="Max m³" step="0.001" />
+            <input type="number" id="filterVolumeMax" class="combobox-input" placeholder="Max m³" step="0.001" oninput="triggerLiveSearch()" />
           </div>
         </div>
 
         <!-- 6. APAKAH DFOD -->
         <div class="input-group">
           <label>💳 Apakah DFOD</label>
-          <input type="text" id="filterDfod" list="dlDfod" class="combobox-input" placeholder="Ketik/pilih (ya / tidak / semua)..." oninput="syncTh('th_is_dfod', this.value)" />
+          <input type="text" id="filterDfod" list="dlDfod" class="combobox-input" placeholder="Ketik/pilih (ya / tidak / semua)..." oninput="handleDrawerLiveInput('th_is_dfod', this.value)" onchange="lakukanPencarian(1)" />
         </div>
 
         <!-- 7. WAKTU BUKA WAYBILL -->
         <div class="input-group">
           <label>🕒 Waktu Buka Waybill</label>
-          <input type="text" id="filterTglBuka" class="combobox-input" placeholder="Ketik waktu buka waybill..." oninput="syncTh('th_tgl_buka', this.value)" />
+          <input type="text" id="filterTglBuka" class="combobox-input" placeholder="Ketik waktu buka waybill..." oninput="handleDrawerLiveInput('th_tgl_buka', this.value)" />
         </div>
 
         <!-- 8. OUTLET PEMBUKA WAYBILL -->
         <div class="input-group">
           <label>🏪 Outlet Pembuka Waybill</label>
-          <input type="text" id="filterOutletAsal" list="dlOutletAsal" class="combobox-input" placeholder="Ketik nama/kode outlet buka..." oninput="syncTh('th_outlet_asal', this.value)" />
+          <input type="text" id="filterOutletAsal" list="dlOutletAsal" class="combobox-input" placeholder="Ketik nama/kode outlet buka..." oninput="handleDrawerLiveInput('th_outlet_asal', this.value)" onchange="lakukanPencarian(1)" />
         </div>
 
         <!-- 9. WAKTU KEDATANGAN -->
         <div class="input-group">
           <label>⏱️ Waktu Kedatangan</label>
-          <input type="text" id="filterTglTiba" class="combobox-input" placeholder="Ketik tanggal kedatangan..." oninput="syncTh('th_tgl_tiba', this.value)" />
+          <input type="text" id="filterTglTiba" class="combobox-input" placeholder="Ketik tanggal kedatangan..." oninput="handleDrawerLiveInput('th_tgl_tiba', this.value)" />
         </div>
 
         <!-- 10. RUTE SELANJUTNYA (NEXT STOP) -->
         <div class="input-group">
           <label>🛑 Rute Selanjutnya (Next Stop)</label>
-          <input type="text" id="filterNextStop" list="dlNextStop" class="combobox-input" placeholder="Ketik atau pilih Next Stop..." oninput="syncTh('th_next_stop', this.value)" />
+          <input type="text" id="filterNextStop" list="dlNextStop" class="combobox-input" placeholder="Ketik atau pilih Next Stop..." oninput="handleDrawerLiveInput('th_next_stop', this.value)" onchange="lakukanPencarian(1)" />
         </div>
 
         <!-- 11. GATEWAY ASAL -->
         <div class="input-group">
           <label>🛫 Gateway Asal</label>
-          <input type="text" id="filterGwAsal" list="dlGwAsal" class="combobox-input" placeholder="Ketik atau pilih Gateway Asal..." oninput="syncTh('th_gw_asal', this.value)" />
+          <input type="text" id="filterGwAsal" list="dlGwAsal" class="combobox-input" placeholder="Ketik atau pilih Gateway Asal..." oninput="handleDrawerLiveInput('th_gw_asal', this.value)" onchange="lakukanPencarian(1)" />
         </div>
 
         <!-- 12. GATEWAY TUJUAN -->
         <div class="input-group">
           <label>📍 Gateway Tujuan</label>
-          <input type="text" id="filterGwTujuan" list="dlGwTujuan" class="combobox-input" placeholder="Ketik atau pilih Gateway Tujuan..." oninput="syncTh('th_gw_tujuan', this.value)" />
+          <input type="text" id="filterGwTujuan" list="dlGwTujuan" class="combobox-input" placeholder="Ketik atau pilih Gateway Tujuan..." oninput="handleDrawerLiveInput('th_gw_tujuan', this.value)" onchange="lakukanPencarian(1)" />
         </div>
 
         <!-- 13. OUTLET TUJUAN -->
         <div class="input-group">
           <label>🎯 Outlet Tujuan</label>
-          <input type="text" id="filterOutletTujuan" list="dlOutletTujuan" class="combobox-input" placeholder="Ketik kode/nama outlet tujuan..." oninput="syncTh('th_outlet_tujuan', this.value)" />
+          <input type="text" id="filterOutletTujuan" list="dlOutletTujuan" class="combobox-input" placeholder="Ketik kode/nama outlet tujuan..." oninput="handleDrawerLiveInput('th_outlet_tujuan', this.value)" onchange="lakukanPencarian(1)" />
         </div>
 
         <!-- 14. FREKUENSI PENGIRIMAN -->
         <div class="input-group">
           <label>🔄 Frekuensi Kirim</label>
-          <input type="number" id="filterFreq" class="combobox-input" placeholder="Min frekuensi pengiriman..." oninput="syncTh('th_frekuensi_kirim', this.value)" />
+          <input type="number" id="filterFreq" class="combobox-input" placeholder="Min frekuensi pengiriman..." oninput="handleDrawerLiveInput('th_frekuensi_kirim', this.value)" />
         </div>
 
         <!-- 15. DURASI SIMPAN JAM -->
         <div class="input-group">
           <label>⏱️ Durasi Simpan (Jam)</label>
           <div style="display: flex; gap: 6px; align-items: center;">
-            <input type="number" id="inputDurasiMin" class="combobox-input" placeholder="Min jam" />
+            <input type="number" id="inputDurasiMin" class="combobox-input" placeholder="Min jam" oninput="triggerLiveSearch()" />
             <span style="color: #64748b;">-</span>
-            <input type="number" id="inputDurasiMax" class="combobox-input" placeholder="Max jam" />
+            <input type="number" id="inputDurasiMax" class="combobox-input" placeholder="Max jam" oninput="triggerLiveSearch()" />
           </div>
         </div>
 
         <!-- 16. SCAN PAKET BERMASALAH -->
         <div class="input-group">
           <label>⚠️ Scan Paket Bermasalah</label>
-          <input type="text" id="filterProblem" list="dlProblem" class="combobox-input" placeholder="Ketik/pilih (ya / tidak / semua)..." oninput="syncTh('th_is_problem', this.value)" />
+          <input type="text" id="filterProblem" list="dlProblem" class="combobox-input" placeholder="Ketik/pilih (ya / tidak / semua)..." oninput="handleDrawerLiveInput('th_is_problem', this.value)" onchange="lakukanPencarian(1)" />
         </div>
       </div>
 
@@ -808,6 +860,9 @@
         <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
           <button type="button" class="btn btn-search" onclick="lakukanPencarian(1)">
             <span>🔍 Cari Sekarang</span>
+          </button>
+          <button type="button" class="btn-copy-awb" onclick="salinAwbHasil()" title="Salin seluruh nomor AWB yang muncul">
+            <span>📋 Salin AWB (<span class="badgeAwbCount">0</span>)</span>
           </button>
           <button type="button" class="btn btn-export" id="btnExport" onclick="unduhExcel()">
             <span>📥 Export ke Excel (.xlsx)</span>
@@ -837,12 +892,18 @@
     <!-- RESULTS TABLE CARD -->
     <section class="table-card">
       <div class="table-header-info">
-        <div>
-          <span id="labelResultInfo">Hasil Pencarian: <b>0 baris</b></span>
-          <span id="labelLatency" style="color: #34d399; font-family: monospace; font-size: 0.8rem; margin-left: 8px;"></span>
+        <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
+          <div>
+            <span id="labelResultInfo">Hasil Pencarian: <b>0 baris</b></span>
+            <span id="labelLatency" style="color: #34d399; font-family: monospace; font-size: 0.8rem; margin-left: 8px;"></span>
+          </div>
+          <button type="button" class="btn-copy-awb" id="btnSalinAwb" onclick="salinAwbHasil()" title="Salin seluruh nomor AWB yang muncul ke clipboard">
+            <span>📋 Salin AWB (<span class="badgeAwbCount">0</span>)</span>
+          </button>
+          <span id="toastSalin" class="toast-salin" style="display: none;">✔ AWB Berhasil Disalin!</span>
         </div>
         <div style="font-size: 0.78rem; color: #94a3b8;">
-          💡 <i>Ketik di kolom bawah judul untuk mencari langsung | Klik judul kolom untuk mengurutkan</i>
+          💡 <i>Ketik di kolom bawah judul untuk mencari langsung (tanpa Enter) | Klik judul kolom untuk mengurutkan</i>
         </div>
       </div>
 
@@ -851,7 +912,7 @@
           <thead>
             <!-- BARIS 1: JUDUL KOLOM DENGAN SORTIR KLIK -->
             <tr class="th-title-row">
-              <th style="width: 45px; text-align: center;">No.</th>
+              <th style="width: 40px; text-align: center;">No.</th>
               <th onclick="sortTableByCol('waybill')">运单号<br>Nomor Waybill</th>
               <th onclick="sortTableByCol('tanggal_simpan')">库存日期<br>Tanggal Simpan</th>
               <th onclick="sortTableByCol('holding_gw')">库存部门<br>Outlet PJ</th>
@@ -871,28 +932,28 @@
               <th onclick="sortTableByCol('is_problem')" style="text-align: center;">是否上报问题件<br>Bermasalah</th>
             </tr>
 
-            <!-- BARIS 2: KOLOM INPUT KETIK LANGSUNG DI SETIAP KOLOM (EXCEL STYLE) -->
+            <!-- BARIS 2: KOLOM INPUT KETIK LANGSUNG DI SETIAP KOLOM (EXCEL STYLE - INSTANT SEARCH ON TYPING) -->
             <tr class="th-filter-row">
               <th style="text-align: center;">
                 <button type="button" class="btn-clear-th" onclick="resetForm()" title="Reset semua filter">✕</button>
               </th>
-              <th><input type="text" class="th-filter" id="th_waybill" placeholder="🔍 Cari Resi..." oninput="syncDrawer('inputWaybills', this.value)" onkeydown="if(event.key==='Enter') lakukanPencarian(1);" /></th>
-              <th><input type="text" class="th-filter" id="th_tanggal_simpan" placeholder="🔍 Tgl Simpan..." oninput="syncDrawer('filterTglSimpan', this.value)" onkeydown="if(event.key==='Enter') lakukanPencarian(1);" /></th>
-              <th><input type="text" class="th-filter" id="th_holding_gw" list="dlHoldingGw" placeholder="Pilih/Ketik PJ..." oninput="syncDrawer('filterHoldingGw', this.value)" onchange="lakukanPencarian(1)" onkeydown="if(event.key==='Enter') lakukanPencarian(1);" /></th>
-              <th><input type="text" class="th-filter" id="th_status_simpan" list="dlStatusSimpan" placeholder="Pilih/Ketik Status..." oninput="syncDrawer('filterStatusSimpan', this.value)" onchange="lakukanPencarian(1)" onkeydown="if(event.key==='Enter') lakukanPencarian(1);" /></th>
-              <th><input type="text" class="th-filter" id="th_berat" placeholder="Min-Max..." onkeydown="if(event.key==='Enter') lakukanPencarian(1);" title="Contoh: 10 atau 5-20" /></th>
-              <th><input type="text" class="th-filter" id="th_volume" placeholder="Min-Max..." onkeydown="if(event.key==='Enter') lakukanPencarian(1);" title="Contoh: 0.1 atau 0.01-0.5" /></th>
-              <th><input type="text" class="th-filter" id="th_is_dfod" list="dlDfod" placeholder="Pilih/Ketik DFOD..." oninput="syncDrawer('filterDfod', this.value)" onchange="lakukanPencarian(1)" onkeydown="if(event.key==='Enter') lakukanPencarian(1);" /></th>
-              <th><input type="text" class="th-filter" id="th_tgl_buka" placeholder="🔍 Waktu Buka..." oninput="syncDrawer('filterTglBuka', this.value)" onkeydown="if(event.key==='Enter') lakukanPencarian(1);" /></th>
-              <th><input type="text" class="th-filter" id="th_outlet_asal" list="dlOutletAsal" placeholder="🔍 Outlet Buka..." oninput="syncDrawer('filterOutletAsal', this.value)" onchange="lakukanPencarian(1)" onkeydown="if(event.key==='Enter') lakukanPencarian(1);" /></th>
-              <th><input type="text" class="th-filter" id="th_tgl_tiba" placeholder="🔍 Tgl Tiba..." oninput="syncDrawer('filterTglTiba', this.value)" onkeydown="if(event.key==='Enter') lakukanPencarian(1);" /></th>
-              <th><input type="text" class="th-filter" id="th_next_stop" list="dlNextStop" placeholder="Pilih/Ketik Stop..." oninput="syncDrawer('filterNextStop', this.value)" onchange="lakukanPencarian(1)" onkeydown="if(event.key==='Enter') lakukanPencarian(1);" /></th>
-              <th><input type="text" class="th-filter" id="th_gw_asal" list="dlGwAsal" placeholder="Pilih/Ketik GW..." oninput="syncDrawer('filterGwAsal', this.value)" onchange="lakukanPencarian(1)" onkeydown="if(event.key==='Enter') lakukanPencarian(1);" /></th>
-              <th><input type="text" class="th-filter" id="th_gw_tujuan" list="dlGwTujuan" placeholder="Pilih/Ketik GW..." oninput="syncDrawer('filterGwTujuan', this.value)" onchange="lakukanPencarian(1)" onkeydown="if(event.key==='Enter') lakukanPencarian(1);" /></th>
-              <th><input type="text" class="th-filter" id="th_outlet_tujuan" list="dlOutletTujuan" placeholder="🔍 Outlet Tujuan..." oninput="syncDrawer('filterOutletTujuan', this.value)" onchange="lakukanPencarian(1)" onkeydown="if(event.key==='Enter') lakukanPencarian(1);" /></th>
-              <th><input type="text" class="th-filter" id="th_frekuensi_kirim" placeholder="Min Freq..." oninput="syncDrawer('filterFreq', this.value)" onkeydown="if(event.key==='Enter') lakukanPencarian(1);" /></th>
-              <th><input type="text" class="th-filter" id="th_durasi_jam" placeholder="Min-Max Jam..." onkeydown="if(event.key==='Enter') lakukanPencarian(1);" title="Contoh: 24 atau 12-48" /></th>
-              <th><input type="text" class="th-filter" id="th_is_problem" list="dlProblem" placeholder="Pilih Masalah..." oninput="syncDrawer('filterProblem', this.value)" onchange="lakukanPencarian(1)" onkeydown="if(event.key==='Enter') lakukanPencarian(1);" /></th>
+              <th><input type="text" class="th-filter" id="th_waybill" placeholder="🔍 Cari Resi..." oninput="handleLiveFilterInput('inputWaybills', this.value)" onkeydown="if(event.key==='Enter') lakukanPencarian(1);" /></th>
+              <th><input type="text" class="th-filter" id="th_tanggal_simpan" placeholder="🔍 Tgl Simpan..." oninput="handleLiveFilterInput('filterTglSimpan', this.value)" onkeydown="if(event.key==='Enter') lakukanPencarian(1);" /></th>
+              <th><input type="text" class="th-filter" id="th_holding_gw" list="dlHoldingGw" placeholder="Pilih/Ketik PJ..." oninput="handleLiveFilterInput('filterHoldingGw', this.value)" onchange="lakukanPencarian(1)" onkeydown="if(event.key==='Enter') lakukanPencarian(1);" /></th>
+              <th><input type="text" class="th-filter" id="th_status_simpan" list="dlStatusSimpan" placeholder="Pilih/Ketik Status..." oninput="handleLiveFilterInput('filterStatusSimpan', this.value)" onchange="lakukanPencarian(1)" onkeydown="if(event.key==='Enter') lakukanPencarian(1);" /></th>
+              <th><input type="text" class="th-filter" id="th_berat" placeholder="Min-Max..." oninput="handleLiveFilterInput(null, this.value)" onkeydown="if(event.key==='Enter') lakukanPencarian(1);" title="Contoh: 10 atau 5-20" /></th>
+              <th><input type="text" class="th-filter" id="th_volume" placeholder="Min-Max..." oninput="handleLiveFilterInput(null, this.value)" onkeydown="if(event.key==='Enter') lakukanPencarian(1);" title="Contoh: 0.1 atau 0.01-0.5" /></th>
+              <th><input type="text" class="th-filter" id="th_is_dfod" list="dlDfod" placeholder="Pilih/Ketik DFOD..." oninput="handleLiveFilterInput('filterDfod', this.value)" onchange="lakukanPencarian(1)" onkeydown="if(event.key==='Enter') lakukanPencarian(1);" /></th>
+              <th><input type="text" class="th-filter" id="th_tgl_buka" placeholder="🔍 Waktu Buka..." oninput="handleLiveFilterInput('filterTglBuka', this.value)" onkeydown="if(event.key==='Enter') lakukanPencarian(1);" /></th>
+              <th><input type="text" class="th-filter" id="th_outlet_asal" list="dlOutletAsal" placeholder="🔍 Outlet Buka..." oninput="handleLiveFilterInput('filterOutletAsal', this.value)" onchange="lakukanPencarian(1)" onkeydown="if(event.key==='Enter') lakukanPencarian(1);" /></th>
+              <th><input type="text" class="th-filter" id="th_tgl_tiba" placeholder="🔍 Tgl Tiba..." oninput="handleLiveFilterInput('filterTglTiba', this.value)" onkeydown="if(event.key==='Enter') lakukanPencarian(1);" /></th>
+              <th><input type="text" class="th-filter" id="th_next_stop" list="dlNextStop" placeholder="Pilih/Ketik Stop..." oninput="handleLiveFilterInput('filterNextStop', this.value)" onchange="lakukanPencarian(1)" onkeydown="if(event.key==='Enter') lakukanPencarian(1);" /></th>
+              <th><input type="text" class="th-filter" id="th_gw_asal" list="dlGwAsal" placeholder="Pilih/Ketik GW..." oninput="handleLiveFilterInput('filterGwAsal', this.value)" onchange="lakukanPencarian(1)" onkeydown="if(event.key==='Enter') lakukanPencarian(1);" /></th>
+              <th><input type="text" class="th-filter" id="th_gw_tujuan" list="dlGwTujuan" placeholder="Pilih/Ketik GW..." oninput="handleLiveFilterInput('filterGwTujuan', this.value)" onchange="lakukanPencarian(1)" onkeydown="if(event.key==='Enter') lakukanPencarian(1);" /></th>
+              <th><input type="text" class="th-filter" id="th_outlet_tujuan" list="dlOutletTujuan" placeholder="🔍 Outlet Tujuan..." oninput="handleLiveFilterInput('filterOutletTujuan', this.value)" onchange="lakukanPencarian(1)" onkeydown="if(event.key==='Enter') lakukanPencarian(1);" /></th>
+              <th><input type="text" class="th-filter" id="th_frekuensi_kirim" placeholder="Min Freq..." oninput="handleLiveFilterInput('filterFreq', this.value)" onkeydown="if(event.key==='Enter') lakukanPencarian(1);" /></th>
+              <th><input type="text" class="th-filter" id="th_durasi_jam" placeholder="Min-Max Jam..." oninput="handleLiveFilterInput(null, this.value)" onkeydown="if(event.key==='Enter') lakukanPencarian(1);" title="Contoh: 24 atau 12-48" /></th>
+              <th><input type="text" class="th-filter" id="th_is_problem" list="dlProblem" placeholder="Pilih Masalah..." oninput="handleLiveFilterInput('filterProblem', this.value)" onchange="lakukanPencarian(1)" onkeydown="if(event.key==='Enter') lakukanPencarian(1);" /></th>
             </tr>
           </thead>
           <tbody id="tbodyHasil">
@@ -1024,6 +1085,102 @@
     function syncTh(thId, val) {
       const el = document.getElementById(thId);
       if (el && el.value !== val) el.value = val;
+    }
+
+    // LIVE INSTANT SEARCH ON TYPING (DEBOUNCED 220ms)
+    let liveFilterDebounce = null;
+    function handleLiveFilterInput(drawerId, val) {
+      if (drawerId) syncDrawer(drawerId, val);
+      clearTimeout(liveFilterDebounce);
+      liveFilterDebounce = setTimeout(() => {
+        lakukanPencarian(1);
+      }, 220);
+    }
+
+    function handleDrawerLiveInput(thId, val) {
+      if (thId) syncTh(thId, val);
+      clearTimeout(liveFilterDebounce);
+      liveFilterDebounce = setTimeout(() => {
+        lakukanPencarian(1);
+      }, 220);
+    }
+
+    function triggerLiveSearch() {
+      clearTimeout(liveFilterDebounce);
+      liveFilterDebounce = setTimeout(() => {
+        lakukanPencarian(1);
+      }, 220);
+    }
+
+    // SALIN SELURUH NOMOR AWB (WAYBILL) DARI HASIL PENCARIAN
+    async function salinAwbHasil() {
+      const btns = document.querySelectorAll('.btn-copy-awb');
+      btns.forEach(b => {
+        b.innerHTML = '<span>⏳ Menyalin...</span>';
+        b.disabled = true;
+      });
+
+      try {
+        const payload = getFilterPayload();
+        const res = await fetch('/api/gudang-rute/cari-waybills', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+
+        const json = await res.json();
+        let waybills = [];
+        if (json.success && json.waybills && json.waybills.length > 0) {
+          waybills = json.waybills;
+        } else if (appState.currentRows && appState.currentRows.length > 0) {
+          waybills = appState.currentRows.map(r => r.waybill).filter(Boolean);
+        }
+
+        if (!waybills || waybills.length === 0) {
+          alert('Tidak ada waybill (AWB) yang ditemukan untuk disalin.');
+          return;
+        }
+
+        const textToCopy = waybills.join('\n');
+        let copied = false;
+        if (navigator.clipboard && window.isSecureContext) {
+          try {
+            await navigator.clipboard.writeText(textToCopy);
+            copied = true;
+          } catch (_) {}
+        }
+        if (!copied) {
+          const ta = document.createElement('textarea');
+          ta.value = textToCopy;
+          ta.style.position = 'fixed';
+          ta.style.left = '-9999px';
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          ta.remove();
+          copied = true;
+        }
+
+        showToastSalin(`✔ Berhasil menyalin ${waybills.length.toLocaleString('id-ID')} AWB!`);
+      } catch (err) {
+        alert('Gagal menyalin AWB: ' + err.message);
+      } finally {
+        btns.forEach(b => {
+          b.innerHTML = `<span>📋 Salin AWB (<span class="badgeAwbCount">${(appState.totalRows || 0).toLocaleString('id-ID')}</span>)</span>`;
+          b.disabled = false;
+        });
+      }
+    }
+
+    function showToastSalin(msg) {
+      const t = document.getElementById('toastSalin');
+      if (t) {
+        t.textContent = msg;
+        t.style.display = 'inline-block';
+        setTimeout(() => {
+          t.style.display = 'none';
+        }, 3000);
+      }
     }
 
     // Parse helper for range inputs e.g. "10-50", ">24", "10"
@@ -1415,11 +1572,15 @@
         }
 
         const data = json.data || [];
+        appState.currentRows = data;
         appState.totalRows = json.pagination?.totalRows || 0;
         appState.totalPages = json.pagination?.totalPages || 1;
 
         document.getElementById('labelResultInfo').innerHTML = `Hasil Pencarian: <b>${appState.totalRows.toLocaleString('id-ID')} baris</b>`;
         document.getElementById('labelLatency').textContent = `(${latency} ms)`;
+        document.querySelectorAll('.badgeAwbCount').forEach(el => {
+          el.textContent = appState.totalRows.toLocaleString('id-ID');
+        });
 
         renderTabel(data);
         updatePagination();

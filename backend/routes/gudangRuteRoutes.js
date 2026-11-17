@@ -60,5 +60,6 @@ router.post('/cari-import-latest', gudangRuteController.importExcelData);
 router.post('/cari-upload-import', upload.single('file'), gudangRuteController.uploadFileGudangData);
 router.post('/cari-3-sheet', gudangRuteController.cari3Sheet);
 router.post('/export-3-sheet', gudangRuteController.export3Sheet);
+router.post('/cari-waybills', gudangRuteController.cariAllWaybills);
 
 module.exports = router;

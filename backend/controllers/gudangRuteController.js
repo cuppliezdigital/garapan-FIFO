@@ -2780,6 +2780,29 @@ async function export3Sheet(req, res) {
   }
 }
 
+async function cariAllWaybills(req, res) {
+  try {
+    const { whereClause, params } = build3SheetConditions(req.body);
+    const sql = `
+      SELECT g.waybill 
+      FROM gudang_rute_inventory g
+      WHERE ${whereClause}
+      ORDER BY g.id ASC
+      LIMIT 10000
+    `;
+    const [rows] = await db.query(sql, params);
+    const waybills = rows.map(r => r.waybill).filter(Boolean);
+    res.json({
+      success: true,
+      total: waybills.length,
+      waybills
+    });
+  } catch (err) {
+    console.error('cariAllWaybills error:', err);
+    res.status(500).json({ success: false, error: err.message });
+  }
+}
+
 module.exports = {
   getLatestFileInfo,
   getImportStatus,
@@ -2797,5 +2820,6 @@ module.exports = {
   getCariDropdowns,
   getCariLatestFile,
   cari3Sheet,
-  export3Sheet
+  export3Sheet,
+  cariAllWaybills
 };
