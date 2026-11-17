@@ -2716,30 +2716,53 @@ async function cari3Sheet(req, res) {
     const safeSort = allowedSort.includes(sortBy) ? sortBy : 'durasi_jam';
     const safeDir = String(sortDir).toUpperCase() === 'ASC' ? 'ASC' : 'DESC';
 
+    // Jika ada filter spesifik dan disortir durasi_jam, abaikan idx_durasi_jam agar MySQL
+    // tidak terjebak full backward index scan pada 1.9 juta baris
+    const ignoreIndexHint = (safeSort === 'durasi_jam' && whereClause !== '1=1') ? 'IGNORE INDEX (idx_durasi_jam)' : '';
+
     const sql = `
       SELECT 
         g.waybill, g.tanggal_simpan, g.holding_gw, g.status_simpan,
         g.berat, g.volume, g.is_dfod, g.tgl_buka, g.outlet_asal,
         g.tgl_tiba, g.next_stop, g.gw_asal, g.gw_tujuan, g.outlet_tujuan,
         g.frekuensi_kirim, g.durasi_jam, g.is_problem
-      FROM gudang_rute_inventory g
+      FROM gudang_rute_inventory g ${ignoreIndexHint}
       WHERE ${whereClause}
       ORDER BY g.${safeSort} ${safeDir}
       LIMIT ? OFFSET ?
     `;
 
-    const countSql = `
-      SELECT COUNT(*) as totalRows 
-      FROM (SELECT g.id FROM gudang_rute_inventory g WHERE ${whereClause} LIMIT 2001) as sub
-    `;
+    // Jalankan query data utama dengan limitNum + 1 probe row
+    const [rows] = await db.query(sql, [...params, limitNum + 1, offset]);
 
-    const [[rows], [cntRes]] = await Promise.all([
-      db.query(sql, [...params, limitNum, offset]),
-      db.query(countSql, params)
-    ]);
+    let hasNext = false;
+    if (rows.length > limitNum) {
+      hasNext = true;
+      rows.pop(); // Buang baris ke-(limitNum + 1)
+    }
 
-    const totalRows = cntRes[0]?.totalRows || 0;
-    const totalPages = Math.ceil(totalRows / limitNum) || 1;
+    let totalRows = offset + rows.length;
+    let totalPages = pageNum;
+
+    if (pageNum === 1 && !hasNext) {
+      // Data halaman pertama selesai dan tidak ada halaman berikutnya!
+      // Total baris adalah persis rows.length! Tidak perlu jalankan countSql sama sekali!
+      totalRows = rows.length;
+      totalPages = 1;
+    } else {
+      // Jika ada halaman berikutnya atau sedang di halaman > 1, hitung dengan batas 1001
+      const countSql = `
+        SELECT COUNT(*) as totalRows 
+        FROM (SELECT g.id FROM gudang_rute_inventory g ${ignoreIndexHint} WHERE ${whereClause} LIMIT 1001) as sub
+      `;
+      try {
+        const [cntRes] = await db.query(countSql, params);
+        totalRows = cntRes[0]?.totalRows || (offset + rows.length);
+      } catch (_) {
+        totalRows = offset + rows.length + (hasNext ? 1 : 0);
+      }
+      totalPages = Math.ceil(totalRows / limitNum) || 1;
+    }
 
     res.json({
       success: true,

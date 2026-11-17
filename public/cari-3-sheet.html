@@ -1116,14 +1116,14 @@
       if (el && el.value !== val) el.value = val;
     }
 
-    // LIVE INSTANT SEARCH ON TYPING (DEBOUNCED 220ms)
+    // LIVE INSTANT SEARCH ON TYPING (DEBOUNCED 320ms)
     let liveFilterDebounce = null;
     function handleLiveFilterInput(drawerId, val) {
       if (drawerId) syncDrawer(drawerId, val);
       clearTimeout(liveFilterDebounce);
       liveFilterDebounce = setTimeout(() => {
         lakukanPencarian(1);
-      }, 220);
+      }, 320);
     }
 
     function handleDrawerLiveInput(thId, val) {
@@ -1131,14 +1131,14 @@
       clearTimeout(liveFilterDebounce);
       liveFilterDebounce = setTimeout(() => {
         lakukanPencarian(1);
-      }, 220);
+      }, 320);
     }
 
     function triggerLiveSearch() {
       clearTimeout(liveFilterDebounce);
       liveFilterDebounce = setTimeout(() => {
         lakukanPencarian(1);
-      }, 220);
+      }, 320);
     }
 
     // POLA POTONGAN RESI (AWALAN / TENGAHAN / AKHIRAN)
@@ -1594,13 +1594,25 @@
       };
     }
 
+    let searchAbortCtrl = null;
+
     async function lakukanPencarian(targetPage = 1) {
-      if (appState.isLoading) return;
+      // Jika ada pencarian sebelumnya yang sedang berjalan di background, batalkan segera (abort)
+      // agar tidak ada request yang saling tunggu / menumpuk!
+      if (searchAbortCtrl) {
+        try { searchAbortCtrl.abort(); } catch (_) {}
+      }
+      searchAbortCtrl = new AbortController();
+      const currentSignal = searchAbortCtrl.signal;
+
       appState.isLoading = true;
       appState.page = targetPage;
 
-      const btnCariText = document.getElementById('btnCariText');
-      if (btnCariText) btnCariText.innerHTML = '<span class="spinner"></span> Mencari...';
+      // Update SEMUA tombol cari yang ada di halaman agar menampilkan spinner seragam
+      const allSearchBtns = document.querySelectorAll('.btn-search span');
+      allSearchBtns.forEach(el => {
+        el.innerHTML = '<span class="spinner"></span> Mencari...';
+      });
 
       const sortVal = document.getElementById('selectSort').value.split('|');
       appState.sortBy = sortVal[0] || 'durasi_jam';
@@ -1610,12 +1622,26 @@
       const startTime = performance.now();
       const tbody = document.getElementById('tbodyHasil');
 
+      // Safety timeout 15 detik jika database memproses kueri berat
+      const timeoutId = setTimeout(() => {
+        if (appState.isLoading && searchAbortCtrl && searchAbortCtrl.signal === currentSignal) {
+          appState.isLoading = false;
+          allSearchBtns.forEach(el => { el.textContent = '🔍 Cari Sekarang'; });
+          if (tbody) {
+            tbody.innerHTML = `<tr><td colspan="18" style="text-align: center; color: #f59e0b; padding: 30px;">⚠️ Kueri memakan waktu lebih dari 15 detik. Coba persempit filter (misal masukkan nama gateway atau tanggal).</td></tr>`;
+          }
+        }
+      }, 15000);
+
       try {
         const res = await fetch('/api/gudang-rute/cari-3-sheet', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload)
+          body: JSON.stringify(payload),
+          signal: currentSignal
         });
+
+        clearTimeout(timeoutId);
 
         const json = await res.json();
         const latency = Math.round(performance.now() - startTime);
@@ -1640,10 +1666,17 @@
         updatePagination();
 
       } catch (err) {
+        clearTimeout(timeoutId);
+        if (err.name === 'AbortError') {
+          // Request dibatalkan oleh pencarian yang lebih baru, abaikan tanpa error
+          return;
+        }
         tbody.innerHTML = `<tr><td colspan="18" style="text-align: center; color: #f87171; padding: 30px;">Koneksi error: ${err.message}</td></tr>`;
       } finally {
-        appState.isLoading = false;
-        if (btnCariText) btnCariText.textContent = '🔍 Cari Sekarang';
+        if (searchAbortCtrl && searchAbortCtrl.signal === currentSignal) {
+          appState.isLoading = false;
+          allSearchBtns.forEach(el => { el.textContent = '🔍 Cari Sekarang'; });
+        }
       }
     }
 
