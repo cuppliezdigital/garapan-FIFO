@@ -1358,6 +1358,14 @@
           sizeEl.textContent = '-';
           btn.disabled = true;
         }
+
+        // Jika ada proses impor yang sedang berjalan, langsung tampilkan progress bar dan mulai polling!
+        if (json.isImporting) {
+          const pBox = document.getElementById('boxProgress');
+          if (pBox) pBox.style.display = 'flex';
+          btn.disabled = true;
+          startImportPolling();
+        }
       } catch (err) {
         console.warn('checkLatestDownloadsFile error:', err);
       }
@@ -1374,6 +1382,10 @@
       const pBox = document.getElementById('boxProgress');
       pBox.style.display = 'flex';
       document.getElementById('btnImportDownloads').disabled = true;
+      document.getElementById('progressBarFill').style.width = '3%';
+      document.getElementById('progressPercent').textContent = '3%';
+      document.getElementById('progressLabel').textContent = 'Memulai proses impor...';
+      document.getElementById('progressMessage').textContent = 'Membaca struktur file Excel...';
 
       try {
         const res = await fetch('/api/gudang-rute/cari-import-latest', {
@@ -1384,12 +1396,14 @@
         const json = await res.json();
         if (!json.success) {
           alert('Gagal memulai impor: ' + json.message);
+          document.getElementById('btnImportDownloads').disabled = false;
           return;
         }
 
         startImportPolling();
       } catch (err) {
         alert('Koneksi error: ' + err.message);
+        document.getElementById('btnImportDownloads').disabled = false;
       }
     }
 
@@ -1412,10 +1426,11 @@
 
       xhr.upload.onprogress = (evt) => {
         if (evt.lengthComputable) {
-          const pct = Math.round((evt.loaded / evt.total) * 40);
-          document.getElementById('progressBarFill').style.width = `${pct}%`;
-          document.getElementById('progressPercent').textContent = `${pct}%`;
-          document.getElementById('progressMessage').textContent = `Mengunggah ke server: ${(evt.loaded / (1024*1024)).toFixed(1)} MB...`;
+          const uploadPct = Math.min(10, Math.max(1, Math.round((evt.loaded / evt.total) * 10)));
+          document.getElementById('progressBarFill').style.width = `${uploadPct}%`;
+          document.getElementById('progressPercent').textContent = `${uploadPct}%`;
+          document.getElementById('progressLabel').textContent = 'Mengunggah file ke server...';
+          document.getElementById('progressMessage').textContent = `Mengunggah: ${(evt.loaded / (1024*1024)).toFixed(1)} MB / ${(evt.total / (1024*1024)).toFixed(1)} MB...`;
         }
       };
 
@@ -1423,6 +1438,7 @@
         try {
           const json = JSON.parse(xhr.responseText || '{}');
           if (xhr.status >= 200 && xhr.status < 300 && json.success) {
+            document.getElementById('progressLabel').textContent = 'File berhasil diunggah! Mulai streaming ke database...';
             startImportPolling();
           } else {
             alert(json.message || 'Gagal mengunggah file.');
@@ -1445,13 +1461,32 @@
           if (!json.success) return;
 
           const prog = json.progress || {};
-          document.getElementById('progressMessage').textContent = prog.message || 'Memproses baris data...';
+          const totalProcessed = prog.totalProcessed || 0;
+          const estimated = prog.estimatedRows || 2000000;
+          
+          let pct = prog.percent;
+          if (!pct || pct <= 0) {
+            pct = Math.min(99, Math.max(2, Math.round((totalProcessed / estimated) * 100)));
+          }
+
+          const pBar = document.getElementById('progressBarFill');
+          const pPct = document.getElementById('progressPercent');
+          const pMsg = document.getElementById('progressMessage');
+          const pLbl = document.getElementById('progressLabel');
+
+          if (pBar) pBar.style.width = `${pct}%`;
+          if (pPct) pPct.textContent = `${pct}%`;
+          if (pLbl) pLbl.textContent = `Sedang Mengimpor: ${totalProcessed.toLocaleString('id-ID')} waybill...`;
+          if (pMsg) {
+            pMsg.textContent = prog.message || `Memproses ${totalProcessed.toLocaleString('id-ID')} / ${estimated.toLocaleString('id-ID')} waybill (${pct}%)...`;
+          }
 
           if (!json.isImporting) {
             clearInterval(importPollTimer);
-            document.getElementById('progressBarFill').style.width = '100%';
-            document.getElementById('progressPercent').textContent = '100%';
-            document.getElementById('progressMessage').textContent = `Selesai! Berhasil mengimpor ${prog.totalProcessed || 0} waybill.`;
+            if (pBar) pBar.style.width = '100%';
+            if (pPct) pPct.textContent = '100%';
+            if (pLbl) pLbl.textContent = 'Impor Berhasil Selesai!';
+            if (pMsg) pMsg.textContent = `Selesai! Berhasil memproses seluruh ${totalProcessed.toLocaleString('id-ID')} waybill.`;
             alert(`✔ Impor Selesai! Berhasil memproses ${(prog.totalProcessed || 0).toLocaleString('id-ID')} waybill.`);
             closeImportModal();
             loadInitialData();
