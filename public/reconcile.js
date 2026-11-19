@@ -233,18 +233,22 @@
     });
   }
 
-  // Helper: Find value from multiple possible header keys
+  // Helper: Find value from multiple possible header keys (Priority-order aware & Case-insensitive)
   function getFieldValue(row, possibleKeys) {
+    if (!row || typeof row !== 'object') return '';
+    const lowerKeys = {};
+    for (const k in row) {
+      if (Object.prototype.hasOwnProperty.call(row, k)) {
+        lowerKeys[k.trim().toLowerCase()] = row[k];
+      }
+    }
+
     for (const key of possibleKeys) {
+      // 1. Cek exact match
       if (row[key] !== undefined && row[key] !== null && String(row[key]).trim() !== '') {
         return row[key];
       }
-    }
-    const lowerKeys = Object.keys(row).reduce((acc, k) => {
-      acc[k.trim().toLowerCase()] = row[k];
-      return acc;
-    }, {});
-    for (const key of possibleKeys) {
+      // 2. Cek case-insensitive match untuk key yang sama sebelum pindah ke key prioritas berikutnya
       const lk = key.trim().toLowerCase();
       if (lowerKeys[lk] !== undefined && lowerKeys[lk] !== null && String(lowerKeys[lk]).trim() !== '') {
         return lowerKeys[lk];
@@ -255,10 +259,35 @@
 
   // Normalize row to standard object
   function normalizeRow(r) {
-    const waybill = String(getFieldValue(r, ['Kode Waybill', 'nomor waybill utama', 'Waybill', 'waybill', 'No Waybill', 'resi', 'AWB'])).trim();
-    const scanType = String(getFieldValue(r, ['jenis scan', 'Jenis Scan', 'scan_type', 'tipe scan'])).trim();
-    const scanTime = String(getFieldValue(r, ['waktu scan', 'Waktu Scan', 'waktu unggah', 'scan_time'])).trim();
-    const origin = String(getFieldValue(r, ['outlet pemindai', 'Outlet Pemindai', 'Outlet pengiriman', 'asal', 'Asal', 'Stasiun'])).trim();
+    const waybill = String(getFieldValue(r, ['Kode Waybill', 'nomor waybill utama', 'Waybill', 'waybill', 'No Waybill', 'No. Resi', 'no. resi', 'No.Resi', 'resi', 'AWB'])).trim();
+    const scanType = String(getFieldValue(r, ['jenis scan', 'Jenis Scan', 'Jenis scan', 'scan_type', 'tipe scan'])).trim();
+
+    // Waktu scan fisik riil saat barcode ditembak scanner (Wajib prioritaskan Waktu scan asli sebelum waktu unggah)
+    const scanTime = String(getFieldValue(r, [
+      'Waktu scan',
+      'waktu scan',
+      'Waktu Scan',
+      'waktu_scan',
+      'scan_time',
+      'Waktu Pemindaian',
+      'waktu pemindaian',
+      'Waktu Operasi',
+      'waktu operasi',
+      'waktu unggah',
+      'Waktu unggah',
+      'Waktu Unggah'
+    ])).trim();
+
+    // Waktu unggah / sinkronisasi PDA ke server
+    const uploadTime = String(getFieldValue(r, [
+      'waktu unggah',
+      'Waktu unggah',
+      'Waktu Unggah',
+      'upload_time',
+      'waktu_unggah'
+    ])).trim();
+
+    const origin = String(getFieldValue(r, ['outlet pemindai', 'Outlet Pemindai', 'Outlet pemindai', 'Outlet Pengirim', 'outlet pengirim', 'Outlet pengiriman', 'asal', 'Asal', 'Stasiun'])).trim();
     const destination = String(getFieldValue(r, [
       'Perhentian sebelumnya atau perhentian berikutnya next',
       'Pemberhentian sebelumnya/berikutnya',
@@ -282,7 +311,7 @@
       'Stasiun Berikutnya'
     ])).trim();
 
-    const outletPengiriman = String(getFieldValue(r, ['Outlet pengiriman', 'outlet pengiriman', 'asal kirim'])).trim();
+    const outletPengiriman = String(getFieldValue(r, ['Outlet Pengirim', 'Outlet pengirim', 'Outlet pengiriman', 'outlet pengiriman', 'asal kirim'])).trim();
 
     let rawWeight = getFieldValue(r, ['Berat', 'Total berat scan', 'berat', 'Perhitungan biaya berat']);
     let weight = parseFloat(rawWeight) || 0;
@@ -303,6 +332,7 @@
       waybill,
       scanType,
       scanTime,
+      uploadTime,
       origin,
       destination,
       prevStop,
@@ -340,9 +370,11 @@
         koli: norm.koli || 1,
         resiTugas: norm.resiTugas || '',
         waktuMuat: '',
+        waktuUnggahMuat: '',
         gwMuat: '',
         petugasMuat: '',
         waktuBongkar: '',
+        waktuUnggahBongkar: '',
         gwBongkar: '',
         petugasBongkar: '',
         origin: '',
@@ -371,6 +403,7 @@
       // Waktu Muat: simpan waktu scan kirim (ambil yang paling awal bila ada duplicate kirim)
       if (!item.waktuMuat || (norm.scanTime && norm.scanTime < item.waktuMuat)) {
         item.waktuMuat = norm.scanTime;
+        item.waktuUnggahMuat = norm.uploadTime || '';
       }
       if (norm.origin) item.gwMuat = norm.origin;
       if (norm.nextStop || norm.destination) item.tujuanKirim = norm.nextStop || norm.destination;
@@ -381,6 +414,7 @@
       // Waktu Bongkar: simpan waktu scan bongkar mobil terbaru
       if (!item.waktuBongkar || (norm.scanTime && norm.scanTime > item.waktuBongkar)) {
         item.waktuBongkar = norm.scanTime;
+        item.waktuUnggahBongkar = norm.uploadTime || '';
       }
       if (norm.origin) item.gwBongkar = norm.origin;
       if (norm.prevStop || norm.destination || norm.outletPengiriman) {
@@ -392,7 +426,10 @@
       // Paket sampai GW adalah status kedatangan di tujuan (bongkar / arrival), bukan muat
       if (!item.hasBongkarScan) {
         item.hasBongkarScan = true;
-        if (!item.waktuBongkar) item.waktuBongkar = norm.scanTime;
+        if (!item.waktuBongkar) {
+          item.waktuBongkar = norm.scanTime;
+          item.waktuUnggahBongkar = norm.uploadTime || '';
+        }
         if (norm.origin && !item.gwBongkar) item.gwBongkar = norm.origin;
         if ((norm.prevStop || norm.destination || norm.outletPengiriman) && !item.asalBongkar) {
           item.asalBongkar = norm.prevStop || norm.destination || norm.outletPengiriman;
@@ -1309,12 +1346,14 @@
       } else {
         const muatPart = item.waktuMuat ? item.waktuMuat.split(' ') : ['—', ''];
         const bongkarPart = item.waktuBongkar ? item.waktuBongkar.split(' ') : ['—', ''];
+        const titleMuat = item.waktuMuat ? `Waktu Scan Asli: ${item.waktuMuat}${item.waktuUnggahMuat ? '\nWaktu Unggah: ' + item.waktuUnggahMuat : ''}` : '';
+        const titleBongkar = item.waktuBongkar ? `Waktu Scan Asli: ${item.waktuBongkar}${item.waktuUnggahBongkar ? '\nWaktu Unggah: ' + item.waktuUnggahBongkar : ''}` : '';
         dynamicCols = `
-          <td>
+          <td title="${escapeHtml(titleMuat)}">
             <div style="font-size: 0.8rem; font-weight: 600; color: #e2e8f0;">${muatPart[1] || muatPart[0]}</div>
             <div style="font-size: 0.72rem; color: #94a3b8;">${muatPart[1] ? muatPart[0] : ''}</div>
           </td>
-          <td>
+          <td title="${escapeHtml(titleBongkar)}">
             <div style="font-size: 0.8rem; font-weight: 600; color: ${item.waktuBongkar ? '#10b981' : '#64748b'};">${bongkarPart[1] || bongkarPart[0]}</div>
             <div style="font-size: 0.72rem; color: #94a3b8;">${bongkarPart[1] ? bongkarPart[0] : ''}</div>
           </td>
