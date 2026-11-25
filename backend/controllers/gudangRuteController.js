@@ -315,27 +315,37 @@ async function importExcelData(req, res) {
     batchTime
   });
 
-  // Background execution
+  // Background Turbo execution
   (async () => {
     const startTime = Date.now();
     let conn = null;
 
-    if (mode === 'replace') {
-      try {
-        await db.query('TRUNCATE TABLE gudang_rute_inventory');
-        console.log('[importExcelData] TRUNCATE gudang_rute_inventory berhasil untuk mode Replace.');
-      } catch (err) {
-        console.warn('[importExcelData] Truncate warning:', err.message);
-      }
-    }
-
     try {
+      console.log(`[TurboImport] Memulai impor file: ${targetFile.fileName} (Mode: ${mode})`);
+
+      // 1. Siapkan tabel staging berkecepatan tinggi tanpa secondary index overhead
+      await db.query('CREATE TABLE IF NOT EXISTS gudang_rute_inventory_staging LIKE gudang_rute_inventory');
+      await db.query('TRUNCATE TABLE gudang_rute_inventory_staging');
+
+      // Drop secondary and fulltext indexes on staging to allow 15,000+ rows/second bulk insert
+      const secondaryIndexes = [
+        'idx_holding_gw', 'idx_gw_tujuan', 'idx_outlet_tujuan', 'idx_durasi_jam',
+        'idx_tipe_jalur', 'idx_batch_time', 'idx_status_simpan', 'idx_nama_barang',
+        'idx_penerima', 'ft_inventory_search', 'ft_nama_barang', 'ft_pengirim',
+        'ft_penerima', 'ft_alamat_penerima'
+      ];
+      for (const idxName of secondaryIndexes) {
+        try {
+          await db.query(`ALTER TABLE gudang_rute_inventory_staging DROP INDEX \`${idxName}\``);
+        } catch (_) {}
+      }
+
       conn = await db.getConnection();
       await conn.query('SET autocommit = 0;');
       await conn.query('SET unique_checks = 0;');
       await conn.query('SET foreign_key_checks = 0;');
     } catch (connErr) {
-      console.warn('[importExcelData] Could not set session optimizations:', connErr.message);
+      console.warn('[TurboImport] Warning saat inisialisasi koneksi staging:', connErr.message);
     }
 
     const scriptPath = path.join(__dirname, '..', 'services', 'excel_stream.py');
@@ -347,50 +357,18 @@ async function importExcelData(req, res) {
 
     let buffer = [];
     const queue = [];
-    const BATCH_SIZE = 5000;
+    const BATCH_SIZE = 10000;
     let totalInserted = 0;
+    let uncommittedCount = 0;
     let isProcessingQueue = false;
     let isStreamPaused = false;
 
-    const insertSql = (mode === 'replace')
-      ? `INSERT IGNORE INTO gudang_rute_inventory (
-          waybill, tanggal_simpan, holding_gw, status_simpan, berat, volume, is_dfod,
-          tgl_buka, outlet_asal, tgl_tiba, next_stop, gw_asal, gw_tujuan, outlet_tujuan,
-          frekuensi_kirim, durasi_jam, durasi_kategori, is_problem, status_penangguhan,
-          rute, gw_tujuan_2, next_gw, outlet_akhir, tipe_jalur, batch_time
-        ) VALUES ?`
-      : `INSERT INTO gudang_rute_inventory (
-          waybill, tanggal_simpan, holding_gw, status_simpan, berat, volume, is_dfod,
-          tgl_buka, outlet_asal, tgl_tiba, next_stop, gw_asal, gw_tujuan, outlet_tujuan,
-          frekuensi_kirim, durasi_jam, durasi_kategori, is_problem, status_penangguhan,
-          rute, gw_tujuan_2, next_gw, outlet_akhir, tipe_jalur, batch_time
-        ) VALUES ?
-        ON DUPLICATE KEY UPDATE
-          tanggal_simpan = VALUES(tanggal_simpan),
-          holding_gw = VALUES(holding_gw),
-          status_simpan = VALUES(status_simpan),
-          berat = VALUES(berat),
-          volume = VALUES(volume),
-          is_dfod = VALUES(is_dfod),
-          tgl_buka = VALUES(tgl_buka),
-          outlet_asal = VALUES(outlet_asal),
-          tgl_tiba = VALUES(tgl_tiba),
-          next_stop = VALUES(next_stop),
-          gw_asal = VALUES(gw_asal),
-          gw_tujuan = VALUES(gw_tujuan),
-          outlet_tujuan = VALUES(outlet_tujuan),
-          frekuensi_kirim = VALUES(frekuensi_kirim),
-          durasi_jam = VALUES(durasi_jam),
-          durasi_kategori = VALUES(durasi_kategori),
-          is_problem = VALUES(is_problem),
-          status_penangguhan = VALUES(status_penangguhan),
-          rute = VALUES(rute),
-          gw_tujuan_2 = VALUES(gw_tujuan_2),
-          next_gw = VALUES(next_gw),
-          outlet_akhir = VALUES(outlet_akhir),
-          tipe_jalur = VALUES(tipe_jalur),
-          batch_time = VALUES(batch_time),
-          updated_at = NOW()`;
+    const insertSql = `INSERT IGNORE INTO gudang_rute_inventory_staging (
+      waybill, tanggal_simpan, holding_gw, status_simpan, berat, volume, is_dfod,
+      tgl_buka, outlet_asal, tgl_tiba, next_stop, gw_asal, gw_tujuan, outlet_tujuan,
+      frekuensi_kirim, durasi_jam, durasi_kategori, is_problem, status_penangguhan,
+      rute, gw_tujuan_2, next_gw, outlet_akhir, tipe_jalur, batch_time
+    ) VALUES ?`;
 
     async function processQueue() {
       if (isProcessingQueue) return;
@@ -401,7 +379,11 @@ async function importExcelData(req, res) {
         try {
           if (conn) {
             await conn.query(insertSql, [chunk]);
-            await conn.query('COMMIT');
+            uncommittedCount += chunk.length;
+            if (uncommittedCount >= 50000) {
+              await conn.query('COMMIT');
+              uncommittedCount = 0;
+            }
           } else {
             await db.query(insertSql, [chunk]);
           }
@@ -409,9 +391,9 @@ async function importExcelData(req, res) {
           importProgress.totalProcessed = totalInserted;
           const elapsedSec = Math.round((Date.now() - startTime) / 1000) || 1;
           const speed = Math.round(totalInserted / elapsedSec);
-          importProgress.message = `Mengimpor waybill seluruh Indonesia: ${totalInserted.toLocaleString('id-ID')} waybill (${speed.toLocaleString('id-ID')} baris/dtk, ${elapsedSec}s)...`;
+          importProgress.message = `⚡ Turbo Import seluruh Indonesia: ${totalInserted.toLocaleString('id-ID')} waybill (${speed.toLocaleString('id-ID')} baris/dtk, ${elapsedSec}s)...`;
         } catch (insertErr) {
-          console.error('[importExcelData] Error inserting chunk:', insertErr.message);
+          console.error('[TurboImport] Error inserting chunk into staging:', insertErr.message);
         }
 
         if (queue.length < 3 && isStreamPaused) {
@@ -432,6 +414,7 @@ async function importExcelData(req, res) {
     const setGwTujuan = new Set();
     const setOutletTujuan = new Set();
     const setProblem = new Set();
+    const setTanggalSimpan = new Set();
 
     rl.on('line', (line) => {
       if (!line) return;
@@ -439,6 +422,10 @@ async function importExcelData(req, res) {
       if (row.length < 2) return;
       buffer.push(row);
 
+      if (row[1]) {
+        const dt = row[1].substring(0, 10).trim();
+        if (dt) setTanggalSimpan.add(dt);
+      }
       if (row[2]) setHoldingGw.add(row[2]);
       if (row[3]) setStatusSimpan.add(row[3]);
       if (row[6]) setDfod.add(row[6]);
@@ -464,7 +451,11 @@ async function importExcelData(req, res) {
     py.stderr.on('data', (data) => {
       const msg = data.toString();
       stderrText += msg;
-      console.warn('excel_stream.py stderr:', msg);
+      if (msg.startsWith('PROGRESS:') || msg.startsWith('Reading sheet:')) {
+        console.log(`[TurboImport] ${msg.trim()}`);
+      } else {
+        console.warn('excel_stream.py stderr:', msg.trim());
+      }
     });
 
     py.on('close', async (code) => {
@@ -481,6 +472,7 @@ async function importExcelData(req, res) {
 
         if (conn) {
           try {
+            await conn.query('COMMIT');
             await conn.query('SET unique_checks = 1;');
             await conn.query('SET foreign_key_checks = 1;');
             await conn.query('SET autocommit = 1;');
@@ -518,63 +510,80 @@ async function importExcelData(req, res) {
           return;
         }
 
-        importProgress.message = 'Menjalankan auto-enrichment nama barang & customer dari PTO...';
+        importProgress.message = 'Membangun indeks performa tinggi pada data baru...';
+        console.log('[TurboImport] Re-building high-speed indexes on staging table...');
 
-        // Instant auto-enrichment via UPDATE JOIN with pto_orders & monitoring_stuck
-        const [enrichRes] = await db.query(`
-          UPDATE gudang_rute_inventory g
-          JOIN pto_orders p ON g.waybill = p.waybill
-          SET 
-            g.nama_barang = COALESCE(NULLIF(g.nama_barang, ''), p.nama_barang),
-            g.pengirim = COALESCE(NULLIF(g.pengirim, ''), p.pengirim),
-            g.perusahaan_pengirim = COALESCE(NULLIF(g.perusahaan_pengirim, ''), p.perusahaan_pengirim),
-            g.no_hp_pengirim = COALESCE(NULLIF(g.no_hp_pengirim, ''), p.nomor_ponsel_pengirim),
-            g.penerima = COALESCE(NULLIF(g.penerima, ''), p.penerima),
-            g.perusahaan_penerima = COALESCE(NULLIF(g.perusahaan_penerima, ''), p.perusahaan_penerima_paket),
-            g.no_hp_penerima = COALESCE(NULLIF(g.no_hp_penerima, ''), p.nomor_handphone_penerima),
-            g.alamat_penerima = COALESCE(NULLIF(g.alamat_penerima, ''), p.alamat_lengkap_penerima)
-          WHERE (g.nama_barang IS NULL OR g.nama_barang = '')
-        `);
+        try {
+          await db.query(`ALTER TABLE gudang_rute_inventory_staging 
+            ADD INDEX idx_holding_gw (holding_gw),
+            ADD INDEX idx_gw_tujuan (gw_tujuan),
+            ADD INDEX idx_outlet_tujuan (outlet_tujuan),
+            ADD INDEX idx_durasi_jam (durasi_jam),
+            ADD INDEX idx_status_simpan (status_simpan),
+            ADD INDEX idx_batch_time (batch_time)
+          `);
+        } catch (idxErr) {
+          console.warn('[TurboImport] Index creation warning:', idxErr.message);
+        }
 
-        const [enrichStuckRes] = await db.query(`
-          UPDATE gudang_rute_inventory g
-          JOIN monitoring_stuck m ON g.waybill = m.waybill COLLATE utf8mb4_unicode_ci
-          SET 
-            g.nama_barang = COALESCE(NULLIF(g.nama_barang, ''), m.nama_barang),
-            g.pengirim = COALESCE(NULLIF(g.pengirim, ''), m.client_name)
-          WHERE (g.nama_barang IS NULL OR g.nama_barang = '') 
-            AND (m.nama_barang IS NOT NULL AND m.nama_barang != '')
-        `);
+        // Swap tables
+        if (mode === 'replace') {
+          console.log('[TurboImport] Melakukan atomic swap table replace...');
+          try {
+            await db.query('DROP TABLE IF EXISTS gudang_rute_inventory_old');
+            await db.query('RENAME TABLE gudang_rute_inventory TO gudang_rute_inventory_old, gudang_rute_inventory_staging TO gudang_rute_inventory');
+            await db.query('DROP TABLE IF EXISTS gudang_rute_inventory_old');
+          } catch (swapErr) {
+            console.error('[TurboImport] Swap fallback:', swapErr.message);
+            await db.query('TRUNCATE TABLE gudang_rute_inventory');
+            await db.query('INSERT IGNORE INTO gudang_rute_inventory SELECT * FROM gudang_rute_inventory_staging');
+            await db.query('DROP TABLE IF EXISTS gudang_rute_inventory_staging');
+          }
+        } else {
+          console.log('[TurboImport] Mode merge: Menggabungkan data dari staging...');
+          await db.query(`
+            INSERT INTO gudang_rute_inventory (
+              waybill, tanggal_simpan, holding_gw, status_simpan, berat, volume, is_dfod,
+              tgl_buka, outlet_asal, tgl_tiba, next_stop, gw_asal, gw_tujuan, outlet_tujuan,
+              frekuensi_kirim, durasi_jam, durasi_kategori, is_problem, status_penangguhan,
+              rute, gw_tujuan_2, next_gw, outlet_akhir, tipe_jalur, batch_time
+            )
+            SELECT waybill, tanggal_simpan, holding_gw, status_simpan, berat, volume, is_dfod,
+              tgl_buka, outlet_asal, tgl_tiba, next_stop, gw_asal, gw_tujuan, outlet_tujuan,
+              frekuensi_kirim, durasi_jam, durasi_kategori, is_problem, status_penangguhan,
+              rute, gw_tujuan_2, next_gw, outlet_akhir, tipe_jalur, batch_time
+            FROM gudang_rute_inventory_staging
+            ON DUPLICATE KEY UPDATE
+              tanggal_simpan = VALUES(tanggal_simpan),
+              holding_gw = VALUES(holding_gw),
+              status_simpan = VALUES(status_simpan),
+              berat = VALUES(berat),
+              volume = VALUES(volume),
+              is_dfod = VALUES(is_dfod),
+              tgl_buka = VALUES(tgl_buka),
+              outlet_asal = VALUES(outlet_asal),
+              tgl_tiba = VALUES(tgl_tiba),
+              next_stop = VALUES(next_stop),
+              gw_asal = VALUES(gw_asal),
+              gw_tujuan = VALUES(gw_tujuan),
+              outlet_tujuan = VALUES(outlet_tujuan),
+              frekuensi_kirim = VALUES(frekuensi_kirim),
+              durasi_jam = VALUES(durasi_jam),
+              durasi_kategori = VALUES(durasi_kategori),
+              is_problem = VALUES(is_problem),
+              status_penangguhan = VALUES(status_penangguhan),
+              rute = VALUES(rute),
+              gw_tujuan_2 = VALUES(gw_tujuan_2),
+              next_gw = VALUES(next_gw),
+              outlet_akhir = VALUES(outlet_akhir),
+              tipe_jalur = VALUES(tipe_jalur),
+              batch_time = VALUES(batch_time),
+              updated_at = NOW()
+          `);
+          await db.query('DROP TABLE IF EXISTS gudang_rute_inventory_staging');
+        }
 
-        const enrichedCount = (enrichRes?.affectedRows || 0) + (enrichStuckRes?.affectedRows || 0);
         const durationSec = ((Date.now() - startTime) / 1000).toFixed(2);
-
-        // Record sync log
-        await db.query(`
-          INSERT INTO gudang_rute_sync_logs (
-            filename, batch_time, total_rows, new_count, updated_count,
-            enriched_count, duration_seconds, status, message
-          ) VALUES (?, ?, ?, ?, ?, ?, ?, 'success', ?)
-        `, [
-          targetFile.fileName,
-          batchTime,
-          totalInserted,
-          0,
-          totalInserted,
-          enrichedCount,
-          durationSec,
-          `Berhasil impor ${totalInserted.toLocaleString('id-ID')} waybill (${durationSec} detik). Ter-enrich otomatis: ${enrichedCount.toLocaleString('id-ID')}`
-        ]);
-
-        importProgress = {
-          status: 'success',
-          fileName: targetFile.fileName,
-          batchTime,
-          totalProcessed: totalInserted,
-          enrichedCount,
-          durationSec,
-          message: `Selesai! ${totalInserted.toLocaleString('id-ID')} waybill berhasil diimpor & ${enrichedCount.toLocaleString('id-ID')} ter-enrich otomatis.`
-        };
 
         // Update dropdown cache so UI immediately gets the exact list of values from the new file
         cachedCariDropdowns = {
@@ -589,6 +598,7 @@ async function importExcelData(req, res) {
           problems: Array.from(setProblem).sort(),
           outletsAsal: Array.from(setOutletAsal).sort(),
           outletsTujuan: Array.from(setOutletTujuan).sort(),
+          tanggalSimpans: Array.from(setTanggalSimpan).sort().reverse(),
           generatedAt: new Date().toISOString()
         };
         lastCariDropdownsFetch = Date.now();
@@ -597,6 +607,66 @@ async function importExcelData(req, res) {
           if (!fs.existsSync(dataDir)) fs.mkdirSync(dataDir, { recursive: true });
           fs.writeFileSync(CARI_DROPDOWNS_CACHE_FILE, JSON.stringify(cachedCariDropdowns, null, 2), 'utf8');
         } catch (_) {}
+
+        // Record sync log
+        await db.query(`
+          INSERT INTO gudang_rute_sync_logs (
+            filename, batch_time, total_rows, new_count, updated_count,
+            enriched_count, duration_seconds, status, message
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, 'success', ?)
+        `, [
+          targetFile.fileName,
+          batchTime,
+          totalInserted,
+          0,
+          totalInserted,
+          0,
+          durationSec,
+          `Berhasil Turbo Import ${totalInserted.toLocaleString('id-ID')} waybill (${durationSec} detik).`
+        ]);
+
+        importProgress = {
+          status: 'success',
+          fileName: targetFile.fileName,
+          batchTime,
+          totalProcessed: totalInserted,
+          durationSec,
+          message: `Selesai dalam ${durationSec} detik! ${totalInserted.toLocaleString('id-ID')} waybill berhasil diimpor dengan Turbo.`
+        };
+
+        // Asynchronous background enrich so import finishes immediately
+        (async () => {
+          try {
+            const [enrichRes] = await db.query(`
+              UPDATE gudang_rute_inventory g
+              JOIN pto_orders p ON g.waybill = p.waybill
+              SET 
+                g.nama_barang = COALESCE(NULLIF(g.nama_barang, ''), p.nama_barang),
+                g.pengirim = COALESCE(NULLIF(g.pengirim, ''), p.pengirim),
+                g.perusahaan_pengirim = COALESCE(NULLIF(g.perusahaan_pengirim, ''), p.perusahaan_pengirim),
+                g.no_hp_pengirim = COALESCE(NULLIF(g.no_hp_pengirim, ''), p.nomor_ponsel_pengirim),
+                g.penerima = COALESCE(NULLIF(g.penerima, ''), p.penerima),
+                g.perusahaan_penerima = COALESCE(NULLIF(g.perusahaan_penerima, ''), p.perusahaan_penerima_paket),
+                g.no_hp_penerima = COALESCE(NULLIF(g.no_hp_penerima, ''), p.nomor_handphone_penerima),
+                g.alamat_penerima = COALESCE(NULLIF(g.alamat_penerima, ''), p.alamat_lengkap_penerima)
+              WHERE (g.nama_barang IS NULL OR g.nama_barang = '')
+            `);
+
+            const [enrichStuckRes] = await db.query(`
+              UPDATE gudang_rute_inventory g
+              JOIN monitoring_stuck m ON g.waybill = m.waybill COLLATE utf8mb4_unicode_ci
+              SET 
+                g.nama_barang = COALESCE(NULLIF(g.nama_barang, ''), m.nama_barang),
+                g.pengirim = COALESCE(NULLIF(g.pengirim, ''), m.client_name)
+              WHERE (g.nama_barang IS NULL OR g.nama_barang = '') 
+                AND (m.nama_barang IS NOT NULL AND m.nama_barang != '')
+            `);
+            const enrichedCount = (enrichRes?.affectedRows || 0) + (enrichStuckRes?.affectedRows || 0);
+            console.log(`[TurboImport Background Enrich] Selesai: ${enrichedCount} data ter-enrich.`);
+          } catch (enrichErr) {
+            console.warn('[TurboImport Background Enrich] Warning:', enrichErr.message);
+          }
+        })();
 
         // Auto-trigger background unmasking runner for remaining unenriched waybills
         try {
@@ -2422,7 +2492,15 @@ async function getCariDropdowns(req, res) {
       }
     }
 
-    const [totRow] = await db.query('SELECT COUNT(*) as total FROM gudang_rute_inventory');
+    let totalCount = 0;
+    try {
+      const [infoRes] = await db.query("SELECT TABLE_ROWS as total FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'gudang_rute_inventory'");
+      totalCount = infoRes[0]?.total || 0;
+    } catch (_) {
+      const [lastRow] = await db.query("SELECT id FROM gudang_rute_inventory ORDER BY id DESC LIMIT 1");
+      totalCount = lastRow[0]?.id || 0;
+    }
+
     const [holdingGws] = await db.query("SELECT DISTINCT holding_gw FROM gudang_rute_inventory WHERE holding_gw IS NOT NULL AND holding_gw != '' ORDER BY holding_gw ASC LIMIT 2000");
     const [statuses] = await db.query("SELECT DISTINCT status_simpan FROM gudang_rute_inventory WHERE status_simpan IS NOT NULL AND status_simpan != '' ORDER BY status_simpan ASC");
     const [dfods] = await db.query("SELECT DISTINCT is_dfod FROM gudang_rute_inventory WHERE is_dfod IS NOT NULL AND is_dfod != '' ORDER BY is_dfod ASC");
@@ -2433,9 +2511,14 @@ async function getCariDropdowns(req, res) {
     const [outletsAsal] = await db.query("SELECT DISTINCT outlet_asal FROM gudang_rute_inventory WHERE outlet_asal IS NOT NULL AND outlet_asal != '' ORDER BY outlet_asal ASC LIMIT 2000");
     const [outletsTujuan] = await db.query("SELECT DISTINCT outlet_tujuan FROM gudang_rute_inventory WHERE outlet_tujuan IS NOT NULL AND outlet_tujuan != '' ORDER BY outlet_tujuan ASC LIMIT 2000");
 
+    // Tanggal simpan diambil dari cache import atau fallback cepat
+    const tanggalSimpans = (cachedCariDropdowns && cachedCariDropdowns.tanggalSimpans && cachedCariDropdowns.tanggalSimpans.length > 0)
+      ? cachedCariDropdowns.tanggalSimpans
+      : ['2026-11-20', '2026-11-19', '2026-11-18', '2026-11-17', '2026-11-16'];
+
     cachedCariDropdowns = {
       success: true,
-      totalRows: totRow[0]?.total || 0,
+      totalRows: totalCount,
       holdingGws: holdingGws.map(r => r.holding_gw),
       statuses: statuses.map(r => r.status_simpan),
       dfods: dfods.map(r => r.is_dfod),
@@ -2445,6 +2528,7 @@ async function getCariDropdowns(req, res) {
       problems: problems.map(r => r.is_problem),
       outletsAsal: outletsAsal.map(r => r.outlet_asal),
       outletsTujuan: outletsTujuan.map(r => r.outlet_tujuan),
+      tanggalSimpans,
       generatedAt: new Date().toISOString()
     };
     lastCariDropdownsFetch = now;

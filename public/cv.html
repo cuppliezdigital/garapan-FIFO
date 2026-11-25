@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CV - Fresh Graduate</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 24px 16px 48px;
+      background: #e2e8f0;
+      font-family: "Segoe UI", Arial, sans-serif;
+      color: #1e293b;
+      line-height: 1.5;
+    }
+    .toolbar {
+      max-width: 794px;
+      margin: 0 auto 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      background: #0f172a;
+      color: #f8fafc;
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+    }
+    .toolbar button {
+      background: #2563eb;
+      color: #fff;
+      border: none;
+      padding: 7px 14px;
+      border-radius: 6px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .toolbar button:hover { background: #1d4ed8; }
+    .page {
+      max-width: 794px;
+      min-height: 1120px;
+      margin: 0 auto;
+      background: #fff;
+      padding: 44px 48px;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
+    }
+    [contenteditable="true"]:focus {
+      outline: 2px dashed #3b82f6;
+      outline-offset: 2px;
+      background: #f8fafc;
+    }
+    .header {
+      border-bottom: 2px solid #0f172a;
+      padding-bottom: 14px;
+      margin-bottom: 20px;
+    }
+    .name {
+      margin: 0 0 4px;
+      font-size: 26px;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+      color: #0f172a;
+      text-transform: uppercase;
+    }
+    .role {
+      margin: 0 0 8px;
+      font-size: 14px;
+      font-weight: 600;
+      color: #475569;
+    }
+    .contact {
+      font-size: 12.5px;
+      color: #334155;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 14px;
+    }
+    section { margin-bottom: 20px; position: relative; }
+    h2 {
+      margin: 0 0 10px;
+      font-size: 13.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: #0f172a;
+      border-bottom: 1px solid #cbd5e1;
+      padding-bottom: 4px;
+    }
+    p { margin: 0 0 8px; font-size: 13.5px; color: #334155; }
+    .item { margin-bottom: 10px; position: relative; }
+    .del-btn {
+      position: absolute;
+      right: -26px;
+      top: 0;
+      border: 1px solid #cbd5e1;
+      background: #f8fafc;
+      color: #64748b;
+      font-size: 11px;
+      line-height: 1;
+      padding: 3px 5px;
+      border-radius: 4px;
+      cursor: pointer;
+      opacity: 0.45;
+    }
+    .item:hover .del-btn, section:hover > .del-btn { opacity: 1; color: #dc2626; border-color: #fca5a5; }
+    .item-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 12px;
+      font-size: 13.5px;
+    }
+    .item-title { font-weight: 700; color: #0f172a; }
+    .item-date { font-size: 12.5px; color: #475569; white-space: nowrap; }
+    .item-sub { font-size: 13px; color: #475569; margin-bottom: 4px; }
+    ul { margin: 4px 0 0; padding-left: 18px; }
+    li { font-size: 13px; color: #334155; margin-bottom: 3px; }
+    .skills-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px 24px;
+    }
+    @media (max-width: 700px) {
+      body { padding: 10px 8px 36px; }
+      .toolbar { flex-direction: column; align-items: stretch; text-align: center; }
+      .page { padding: 22px 18px; min-height: auto; }
+      .item-head { flex-direction: column; gap: 2px; }
+      .skills-grid { grid-template-columns: 1fr; gap: 4px; }
+      .del-btn { right: 0; top: -2px; opacity: 0.85; }
+    }
+    @media print {
+      body { background: #fff; padding: 0; }
+      .toolbar, .del-btn { display: none !important; }
+      .page { box-shadow: none; padding: 28px 34px; min-height: auto; }
+    }
+  </style>
+</head>
+<body>
+  <div class="toolbar">
+    <span>Tap langsung teks di bawah buat edit di HP/PC (tersimpan otomatis).</span>
+    <div style="display:flex;gap:8px;justify-content:center;">
+      <button type="button" style="background:#475569;" onclick="resetCv()">Reset</button>
+      <button type="button" onclick="window.print()">Cetak / Simpan PDF</button>
+    </div>
+  </div>
+
+  <div class="page">
+    <header class="header">
+      <h1 class="name" contenteditable="true">NAMA LENGKAP</h1>
+      <div class="role" contenteditable="true">Melamar Posisi: Staff Operasional / Admin</div>
+      <div class="contact" contenteditable="true">
+        <span>Bekasi, Jawa Barat</span>
+        <span>• 0812-xxxx-xxxx</span>
+        <span>• emailkamu@gmail.com</span>
+      </div>
+    </header>
+
+    <section>
+      <h2>Tentang Saya</h2>
+      <p contenteditable="true">
+        Lulusan baru [Jurusan] yang terbiasa bekerja rapi, teliti, dan cepat menyesuaikan diri dengan pekerjaan baru.
+        Terbiasa menggunakan komputer (Microsoft Excel dan Word) serta siap bekerja secara tim maupun individu untuk
+        mendukung operasional harian perusahaan.
+      </p>
+    </section>
+
+    <section>
+      <h2>Pendidikan</h2>
+      <div class="item">
+        <button class="del-btn" type="button" title="Hapus baris ini" onclick="this.parentElement.remove()">✕</button>
+        <div class="item-head">
+          <span class="item-title" contenteditable="true">Universitas / Perguruan Tinggi [Nama Kampus — hapus jika tidak ada]</span>
+          <span class="item-date" contenteditable="true">Tahun – Tahun</span>
+        </div>
+        <div class="item-sub" contenteditable="true">Jurusan / Program Studi [Nama Jurusan]</div>
+      </div>
+      <div class="item">
+        <button class="del-btn" type="button" title="Hapus baris ini" onclick="this.parentElement.remove()">✕</button>
+        <div class="item-head">
+          <span class="item-title" contenteditable="true">SMA / SMK [Nama Sekolah]</span>
+          <span class="item-date" contenteditable="true">2021 – 2024</span>
+        </div>
+        <div class="item-sub" contenteditable="true">Jurusan [IPA / IPS / TKJ / Otomotif / dll.]</div>
+      </div>
+      <div class="item">
+        <button class="del-btn" type="button" title="Hapus baris ini" onclick="this.parentElement.remove()">✕</button>
+        <div class="item-head">
+          <span class="item-title" contenteditable="true">SMP [Nama Sekolah]</span>
+          <span class="item-date" contenteditable="true">2018 – 2021</span>
+        </div>
+      </div>
+      <div class="item">
+        <button class="del-btn" type="button" title="Hapus baris ini" onclick="this.parentElement.remove()">✕</button>
+        <div class="item-head">
+          <span class="item-title" contenteditable="true">SD [Nama Sekolah]</span>
+          <span class="item-date" contenteditable="true">2012 – 2018</span>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <button class="del-btn" type="button" title="Hapus bagian ini" onclick="this.parentElement.remove()">✕</button>
+      <h2>Pengalaman PKL / Kegiatan (Opsional)</h2>
+      <div class="item">
+        <div class="item-head">
+          <span class="item-title" contenteditable="true">Praktik Kerja Lapangan (PKL) / Panitia Kegiatan</span>
+          <span class="item-date" contenteditable="true">Bulan – Bulan Tahun</span>
+        </div>
+        <div class="item-sub" contenteditable="true">[Nama Tempat PKL / Nama Organisasi Sekolah]</div>
+        <ul contenteditable="true">
+          <li>Membantu pencatatan data harian, pengecekan barang/dokumen, dan merapikan arsip.</li>
+          <li>Bekerja sama dengan tim untuk menyelesaikan target pekerjaan tepat waktu.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section>
+      <h2>Keahlian</h2>
+      <div class="skills-grid" contenteditable="true">
+        <ul>
+          <li>Microsoft Excel (input data, rumus dasar, filter)</li>
+          <li>Microsoft Word &amp; Google Docs</li>
+          <li>Administrasi &amp; pengecekan data</li>
+        </ul>
+        <ul>
+          <li>Komunikasi yang jelas &amp; kerja sama tim</li>
+          <li>Teliti, jujur, dan tepat waktu</li>
+          <li>Bahasa Indonesia (aktif)</li>
+        </ul>
+      </div>
+    </section>
+
+    <section>
+      <h2>Informasi Tambahan</h2>
+      <ul contenteditable="true">
+        <li>Siap bekerja shift maupun lembur jika dibutuhkan.</li>
+        <li>Memiliki SIM C / kendaraan pribadi (hapus jika tidak).</li>
+      </ul>
+    </section>
+  </div>
+
+  <script>
+    const CV_KEY = 'cv_fresh_grad_draft_v1';
+    const pageEl = document.querySelector('.page');
+    const initialHtml = pageEl.innerHTML;
+    try {
+      const saved = localStorage.getItem(CV_KEY);
+      if (saved) pageEl.innerHTML = saved;
+    } catch {}
+    pageEl.addEventListener('input', () => {
+      try { localStorage.setItem(CV_KEY, pageEl.innerHTML); } catch {}
+    });
+    pageEl.addEventListener('click', (e) => {
+      if (e.target && e.target.classList && e.target.classList.contains('del-btn')) {
+        setTimeout(() => {
+          try { localStorage.setItem(CV_KEY, pageEl.innerHTML); } catch {}
+        }, 10);
+      }
+    });
+    function resetCv() {
+      if (!confirm('Kembalikan isi CV ke template awal?')) return;
+      pageEl.innerHTML = initialHtml;
+      try { localStorage.removeItem(CV_KEY); } catch {}
+    }
+  </script>
+</body>
+</html>

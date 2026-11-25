@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Problem Register & Foto Viewer</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-badge">JT</div>
+      <div>
+        <h1>Problem Register &amp; Foto Viewer</h1>
+        <p class="subtitle">Proxy anti-error + galeri detail paket &amp; resi J&amp;T Cargo</p>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <div class="stats-bar" id="statsBar">
+        <span class="stat-pill">Item: <strong id="statItems">0</strong></span>
+        <span class="stat-pill">Foto: <strong id="statPhotos">0</strong></span>
+        <span class="stat-pill ok">Loaded: <strong id="statLoaded">0</strong></span>
+        <span class="stat-pill err" id="statFailWrap" style="display:none">Gagal: <strong id="statFailed">0</strong></span>
+      </div>
+      <a class="btn btn-secondary" href="nine-code.html">Master NineCode (Excel)</a>
+      <button class="btn btn-secondary" id="toggleInputBtn" type="button">Input / Ganti Data</button>
+      <button class="btn btn-secondary" id="printBtn" type="button">Cetak / PDF</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="panel input-panel" id="inputPanel">
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="links" type="button">Paste Link / Excel</button>
+        <button class="tab-btn" data-tab="jfs" type="button">Cek Resi JFS (Detail + Foto)</button>
+        <button class="tab-btn" data-tab="file" type="button">Upload File (.txt / .csv)</button>
+      </div>
+
+      <div class="tab-content active" id="tab-links">
+        <p class="hint">
+          Paste blok link dari Excel (format <code>"url1\nurl2\nurl3"</code> atau dipisah baris/tab).
+          Jika ada kolom lain di sebelah link (misal No. Resi / Keterangan dipisah Tab), otomatis terbaca sebagai detail.
+        </p>
+        <textarea id="linksInput" rows="7" placeholder='Paste data link di sini...'></textarea>
+        <div class="panel-actions">
+          <button class="btn btn-primary" id="parseLinksBtn" type="button">Muat Data Link</button>
+          <button class="btn btn-secondary" id="loadDefaultBtn" type="button">Muat Contoh Data</button>
+          <button class="btn btn-ghost" id="clearLinksBtn" type="button">Bersihkan</button>
+        </div>
+      </div>
+
+      <div class="tab-content" id="tab-jfs">
+        <p class="hint">
+          Ambil detail lengkap (Kode PPC, Gerai, Kategori, Deskripsi, Waktu, Status) + foto langsung dari API JFS
+          <code>problemPiece/detailWithServiceRecordCount</code>.
+        </p>
+        <div class="jfs-grid">
+          <div>
+            <label for="jfsTokenInput">Authtoken JFS</label>
+            <input id="jfsTokenInput" type="text" placeholder="Masukkan authtoken JFS..." />
+          </div>
+          <div>
+            <label for="jfsWaybillsInput">Nomor Resi / Waybill (pisahkan dengan enter, koma, atau spasi)</label>
+            <textarea id="jfsWaybillsInput" rows="4" placeholder="570735069503&#10;570735069504"></textarea>
+          </div>
+        </div>
+        <div class="panel-actions">
+          <button class="btn btn-primary" id="fetchJfsBtn" type="button">Ambil Detail &amp; Foto JFS</button>
+          <span class="status-text" id="jfsStatusText"></span>
+        </div>
+      </div>
+
+      <div class="tab-content" id="tab-file">
+        <p class="hint">Pilih file <code>.txt</code> atau <code>.csv</code> berisi link foto atau kolom Excel yang sudah di-export.</p>
+        <input id="fileInput" type="file" accept=".txt,.csv,.tsv" />
+      </div>
+    </section>
+
+    <section class="toolbar">
+      <div class="toolbar-left">
+        <input id="searchInput" type="search" placeholder="Cari #item, resi, jam (mis. 13:51), nama file, catatan..." />
+        <input id="dateFilter" type="date" title="Filter tanggal foto (WIB)" />
+        <div class="time-range">
+          <input id="timeFrom" type="text" inputmode="numeric" maxlength="5" placeholder="00:00" title="Dari jam 24j (mis. 08:00)" />
+          <span>–</span>
+          <input id="timeTo" type="text" inputmode="numeric" maxlength="5" placeholder="23:59" title="Sampai jam 24j (mis. 17:30)" />
+        </div>
+        <select id="sortOrder" title="Urutkan">
+          <option value="default">Urutan Default</option>
+          <option value="newest">Terbaru</option>
+          <option value="oldest">Terlama</option>
+        </select>
+        <select id="extFilter">
+          <option value="all">Semua Format</option>
+          <option value="png">PNG saja</option>
+          <option value="jpg">JPG saja</option>
+        </select>
+        <select id="pageSizeSelect">
+          <option value="20">20 item / hal</option>
+          <option value="50">50 item / hal</option>
+          <option value="100">100 item / hal</option>
+          <option value="all">Semua item</option>
+        </select>
+        <button class="btn btn-secondary btn-sm" id="resetFilterBtn" type="button">Reset Filter</button>
+        <span class="status-text" id="metaSyncStatus"></span>
+      </div>
+      <div class="pagination" id="pagination"></div>
+    </section>
+
+    <section class="gallery-list" id="galleryList"></section>
+
+    <div class="empty-state" id="emptyState" style="display:none">
+      Belum ada data dimuat. Paste link foto, cek resi JFS, atau upload file di panel atas.
+    </div>
+
+    <section class="toolbar toolbar-bottom" id="bottomToolbar" style="display:none">
+      <div class="status-text" id="pageInfoBottom"></div>
+      <div class="toolbar-bottom-right">
+        <div class="pagination" id="paginationBottom"></div>
+        <button class="btn btn-secondary btn-sm" id="scrollTopBtn" type="button">↑ Ke Atas</button>
+      </div>
+    </section>
+  </main>
+
+  <div class="lightbox" id="lightbox" aria-hidden="true">
+    <div class="lightbox-backdrop" id="lbBackdrop"></div>
+    <div class="lightbox-dialog">
+      <div class="lightbox-header">
+        <div class="lb-title" id="lbTitle">Foto</div>
+        <div class="lb-controls">
+          <button class="btn btn-secondary btn-sm" id="lbRotateLeft" type="button" title="Putar Kiri (Shift+R)">↺ 90°</button>
+          <button class="btn btn-secondary btn-sm" id="lbRotateRight" type="button" title="Putar Kanan (R)">↻ 90°</button>
+          <button class="btn btn-secondary btn-sm" id="lbZoomOut" type="button">−</button>
+          <button class="btn btn-secondary btn-sm" id="lbZoomReset" type="button">100%</button>
+          <button class="btn btn-secondary btn-sm" id="lbZoomIn" type="button">+</button>
+          <a class="btn btn-primary btn-sm" id="lbDownload" href="#" download>Download</a>
+          <button class="btn btn-ghost btn-sm" id="lbClose" type="button">✕</button>
+        </div>
+      </div>
+      <div class="lightbox-body">
+        <button class="lb-nav lb-prev" id="lbPrev" type="button" title="Sebelumnya (←)">‹</button>
+        <div class="lb-stage" id="lbStage">
+          <img id="lbImg" alt="Preview foto" />
+        </div>
+        <button class="lb-nav lb-next" id="lbNext" type="button" title="Berikutnya (→)">›</button>
+        <aside class="lb-meta" id="lbMeta"></aside>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

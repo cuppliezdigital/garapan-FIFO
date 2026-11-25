@@ -40,17 +40,15 @@ def main():
 
     try:
         with zipfile.ZipFile(xlsx_path) as z:
-            # 1. Read sharedStrings.xml with root.clear() to avoid memory accumulation
+            # 1. Read sharedStrings.xml (optimized with end-event only)
             shared_strings = []
             if 'xl/sharedStrings.xml' in z.namelist():
                 with z.open('xl/sharedStrings.xml') as s:
-                    context = ET.iterparse(s, events=('start', 'end'))
-                    _, root = next(context)
+                    context = ET.iterparse(s, events=('end',))
                     for event, elem in context:
-                        if event == 'end' and elem.tag.endswith('si'):
+                        if elem.tag.endswith('si'):
                             shared_strings.append(''.join(elem.itertext()))
                             elem.clear()
-                            root.clear()
 
             # 2. Find ALL worksheets (handles multi-sheet workbooks when rows > 1,000,000, e.g. Sheet 1 & Sheet 2)
             raw_sheets = []
@@ -98,26 +96,25 @@ def main():
             out_buf = []
 
             for sheet_name, sheet_path in raw_sheets:
+                sys.stderr.write(f"Reading sheet: {sheet_name}\n")
+                sys.stderr.flush()
                 with z.open(sheet_path) as s:
-                    context = ET.iterparse(s, events=('start', 'end'))
-                    _, root = next(context)
+                    context = ET.iterparse(s, events=('end',))
                     row_idx = 0
                     for event, elem in context:
-                        if event == 'end' and elem.tag.endswith('row'):
+                        if elem.tag.endswith('row'):
                             row_idx += 1
                             if row_idx == 1:
                                 elem.clear()
-                                root.clear()
                                 continue
 
                             cell_map = {}
                             for c in elem:
-                                if not c.tag.endswith('c'):
-                                    continue
                                 ref = c.get('r')
                                 if not ref:
                                     continue
-                                col = ref.rstrip('0123456789')
+                                # Fast column extraction: 1 letter or 2 letters
+                                col = ref[:1] if (len(ref) > 1 and ref[1].isdigit()) else ref[:2]
                                 if col not in NEEDED_COLS:
                                     continue
 
@@ -134,7 +131,6 @@ def main():
                                 cell_map[col] = val
 
                             elem.clear()
-                            root.clear()
 
                             waybill = cell_map.get('A', '').strip()
                             if not waybill:
@@ -200,10 +196,14 @@ def main():
 
                             out_buf.append(line)
                             emitted_count += 1
-                            if len(out_buf) >= 2000:
+                            if len(out_buf) >= 10000:
                                 sys.stdout.write(''.join(out_buf))
                                 sys.stdout.flush()
                                 out_buf = []
+
+                            if emitted_count % 50000 == 0:
+                                sys.stderr.write(f"PROGRESS:{emitted_count}\n")
+                                sys.stderr.flush()
 
             if out_buf:
                 sys.stdout.write(''.join(out_buf))
