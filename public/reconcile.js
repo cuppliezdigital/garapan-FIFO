@@ -259,7 +259,21 @@
 
   // Normalize row to standard object
   function normalizeRow(r) {
-    const waybill = String(getFieldValue(r, ['Kode Waybill', 'nomor waybill utama', 'Waybill', 'waybill', 'No Waybill', 'No. Resi', 'no. resi', 'No.Resi', 'resi', 'AWB'])).trim();
+    const waybill = String(getFieldValue(r, [
+      'No. Resi',
+      'no. resi',
+      'No.Resi',
+      'Kode Waybill',
+      'Nomor Waybill',
+      'nomor waybill',
+      'Waybill',
+      'waybill',
+      'No Waybill',
+      'resi',
+      'AWB',
+      'nomor waybill utama'
+    ])).trim();
+    const mainWaybill = String(getFieldValue(r, ['nomor waybill utama', 'Nomor Waybill Utama', 'Main Waybill'])).trim();
     const scanType = String(getFieldValue(r, ['jenis scan', 'Jenis Scan', 'Jenis scan', 'scan_type', 'tipe scan'])).trim();
 
     // Waktu scan fisik riil saat barcode ditembak scanner (Wajib prioritaskan Waktu scan asli sebelum waktu unggah)
@@ -330,6 +344,7 @@
 
     return {
       waybill,
+      mainWaybill,
       scanType,
       scanTime,
       uploadTime,
@@ -360,8 +375,17 @@
     const isSampai = !forcedType && (st.includes('sampai') || st.includes('tiba'));
 
     if (!waybillsMap.has(wb)) {
+      const hasDistinctMain = norm.mainWaybill && norm.mainWaybill !== wb;
+      let subKoliLabel = '';
+      if (hasDistinctMain) {
+        subKoliLabel = wb.startsWith(norm.mainWaybill)
+          ? wb.slice(norm.mainWaybill.length).replace(/^-+/, '')
+          : '';
+      }
       waybillsMap.set(wb, {
         waybill: wb,
+        mainWaybill: hasDistinctMain ? norm.mainWaybill : '',
+        subKoliLabel,
         status: 'belum_bongkar',
         namaBarang: norm.namaBarang || '',
         kemasan: norm.kemasan || '',
@@ -923,7 +947,7 @@
             <input type="text" class="col-filter-input reconcile-col-filter" data-col="namaBarang" placeholder="Cari Barang..." value="${escapeHtml(reconcileColumnFilters.namaBarang || '')}">
           </th>
           <th style="padding: 4px 6px;">
-            <input type="text" class="col-filter-input reconcile-col-filter" data-col="weight" placeholder="Cari Berat..." value="${escapeHtml(reconcileColumnFilters.weight || '')}">
+            <input type="text" class="col-filter-input reconcile-col-filter" data-col="weight" placeholder="Cari Berat / Koli..." value="${escapeHtml(reconcileColumnFilters.weight || '')}">
           </th>
           <th style="padding: 4px 6px;">
             <input type="text" class="col-filter-input reconcile-col-filter" data-col="route" placeholder="Cari Rute..." value="${escapeHtml(reconcileColumnFilters.route || '')}">
@@ -973,7 +997,7 @@
             <input type="text" class="col-filter-input reconcile-col-filter" data-col="namaBarang" placeholder="Cari Barang..." value="${escapeHtml(reconcileColumnFilters.namaBarang || '')}">
           </th>
           <th style="padding: 4px 6px;">
-            <input type="text" class="col-filter-input reconcile-col-filter" data-col="weight" placeholder="Cari Berat..." value="${escapeHtml(reconcileColumnFilters.weight || '')}">
+            <input type="text" class="col-filter-input reconcile-col-filter" data-col="weight" placeholder="Cari Berat / Koli..." value="${escapeHtml(reconcileColumnFilters.weight || '')}">
           </th>
           <th style="padding: 4px 6px;">
             <input type="text" class="col-filter-input reconcile-col-filter" data-col="route" placeholder="Cari Rute..." value="${escapeHtml(reconcileColumnFilters.route || '')}">
@@ -1023,7 +1047,7 @@
             <input type="text" class="col-filter-input reconcile-col-filter" data-col="namaBarang" placeholder="Cari Barang..." value="${escapeHtml(reconcileColumnFilters.namaBarang || '')}">
           </th>
           <th style="padding: 4px 6px;">
-            <input type="text" class="col-filter-input reconcile-col-filter" data-col="weight" placeholder="Cari Berat..." value="${escapeHtml(reconcileColumnFilters.weight || '')}">
+            <input type="text" class="col-filter-input reconcile-col-filter" data-col="weight" placeholder="Cari Berat / Koli..." value="${escapeHtml(reconcileColumnFilters.weight || '')}">
           </th>
           <th style="padding: 4px 6px;">
             <input type="text" class="col-filter-input reconcile-col-filter" data-col="route" placeholder="Cari Rute..." value="${escapeHtml(reconcileColumnFilters.route || '')}">
@@ -1137,7 +1161,9 @@
       // Global Keyword filter
       if (filterState.keyword) {
         const kw = filterState.keyword;
-        const wbMatch = item.waybill && item.waybill.toLowerCase().includes(kw);
+        const wbMatch = (item.waybill && item.waybill.toLowerCase().includes(kw)) ||
+                        (item.mainWaybill && item.mainWaybill.toLowerCase().includes(kw));
+        const koliMatch = `${item.koli || 1} koli ${item.subKoliLabel ? 'koli ' + item.subKoliLabel : ''}`.toLowerCase().includes(kw);
         const nameMatch = item.namaBarang && item.namaBarang.toLowerCase().includes(kw);
         const originMatch = item.origin && item.origin.toLowerCase().includes(kw);
         const destMatch = item.destination && item.destination.toLowerCase().includes(kw);
@@ -1147,14 +1173,15 @@
                          (item.petugasBongkar && item.petugasBongkar.toLowerCase().includes(kw)) ||
                          (item.pemindai && item.pemindai.toLowerCase().includes(kw));
         const resiTugasMatch = item.resiTugas && item.resiTugas.toLowerCase().includes(kw);
-        if (!wbMatch && !nameMatch && !originMatch && !destMatch && !gwMuatMatch && !gwBongkarMatch && !picMatch && !resiTugasMatch) {
+        if (!wbMatch && !koliMatch && !nameMatch && !originMatch && !destMatch && !gwMuatMatch && !gwBongkarMatch && !picMatch && !resiTugasMatch) {
           return false;
         }
       }
 
       // Column Specific Filters
       if (reconcileColumnFilters.waybill) {
-        if (!item.waybill || !item.waybill.toLowerCase().includes(reconcileColumnFilters.waybill)) return false;
+        const wbTarget = `${item.waybill || ''} ${item.mainWaybill || ''} ${item.subKoliLabel || ''}`.toLowerCase();
+        if (!wbTarget.includes(reconcileColumnFilters.waybill)) return false;
       }
       if (reconcileColumnFilters.status) {
         const st = String(item.status || (activeKpiFilter === 'matched' ? 'sudah scan bongkar' : 'belum scan bongkar')).toLowerCase();
@@ -1165,7 +1192,9 @@
         if (!nb.includes(reconcileColumnFilters.namaBarang)) return false;
       }
       if (reconcileColumnFilters.weight) {
-        const wtStr = `${item.weight || ''} ${item.packageNumber || ''} ${item.koli || ''}`.toLowerCase();
+        const wtNum = item.weight ? `${item.weight} ${item.weight.toFixed(1)} kg` : '';
+        const koliStr = `${item.koli || 1} koli ${item.subKoliLabel ? 'koli ' + item.subKoliLabel : ''}`;
+        const wtStr = `${wtNum} ${item.packageNumber || ''} ${koliStr}`.toLowerCase();
         if (!wtStr.includes(reconcileColumnFilters.weight)) return false;
       }
       if (reconcileColumnFilters.route) {
@@ -1370,14 +1399,15 @@
         <td style="color: #94a3b8; font-size: 0.8rem; text-align: center;">${startIdx + index + 1}</td>
         <td>
           <div class="reconcile-waybill-cell">
-            <span class="reconcile-waybill-code">${item.waybill}</span>
-            <button type="button" class="btn-copy-waybill" title="Copy nomor resi" data-waybill="${item.waybill}">
+            <span class="reconcile-waybill-code">${escapeHtml(item.waybill)}</span>
+            <button type="button" class="btn-copy-waybill" title="Copy nomor resi" data-waybill="${escapeHtml(item.waybill)}">
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <rect width="14" height="14" x="8" y="8" rx="2" ry="2"/>
                 <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>
               </svg>
             </button>
           </div>
+          ${item.mainWaybill ? `<div style="font-size: 0.7rem; color: #f59e0b; margin-top: 2px;">${item.subKoliLabel ? `Koli ${escapeHtml(item.subKoliLabel)} • ` : ''}Utama: ${escapeHtml(item.mainWaybill)}</div>` : ''}
         </td>
         <td>
           ${isBelumBongkar

@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cari Spesifik di Semua Raw Data</title>
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    .container {
+      max-width: 100%;
+      width: 100%;
+      padding: 14px 18px 40px;
+    }
+    .search-grid {
+      display: grid;
+      grid-template-columns: 1.4fr 1fr 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 12px;
+      align-items: start;
+    }
+    .field-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .field-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .action-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: 10px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .action-buttons {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    @media (max-width: 1100px) {
+      .search-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+    @media (max-width: 680px) {
+      .search-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+    .range-inline { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    @media (max-width: 960px) {
+      .search-grid { grid-template-columns: 1fr; }
+      .spec-grid { grid-template-columns: 1fr 1fr; }
+    }
+    @media (max-width: 560px) {
+      .spec-grid { grid-template-columns: 1fr; }
+    }
+    .table-wrap {
+      overflow-x: auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    th, td {
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      white-space: nowrap;
+    }
+    th {
+      background: var(--surface-2);
+      color: var(--muted);
+      font-weight: 700;
+      position: sticky;
+      top: 0;
+    }
+    tr:hover td { background: rgba(255, 255, 255, 0.03); }
+    .copy-wb {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: #93c5fd;
+      padding: 2px 7px;
+      border-radius: 5px;
+      cursor: pointer;
+      font-family: ui-monospace, Consolas, monospace;
+      font-size: 12px;
+    }
+    .copy-wb:hover { background: rgba(59, 130, 246, 0.15); }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-badge">JT</div>
+      <div>
+        <h1>Pencarian Spesifik Semua Raw Data</h1>
+        <p class="subtitle">Filter per kolom di <code>1_Raw_Data</code> s/d <code>4_Raw_Data4</code> (~3,5 juta baris)</p>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <div class="stats-bar">
+        <span class="stat-pill">Ketemu: <strong id="statTotal">0</strong></span>
+        <span class="stat-pill ok">Ditampilkan: <strong id="statShown">0</strong></span>
+        <span class="stat-pill">Waktu: <strong id="statTime">-</strong></span>
+      </div>
+      <a class="btn btn-secondary" href="/">Foto Viewer</a>
+      <a class="btn btn-secondary" href="nine-code.html">NineCode</a>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="panel">
+      <div class="search-grid">
+        <div class="field-stack">
+          <div>
+            <label for="waybillsInput">No. Waybill (1 atau banyak)</label>
+            <textarea id="waybillsInput" rows="3" placeholder="201780946762005&#10;R00585738"></textarea>
+          </div>
+          <div class="field-row">
+            <select id="waybillModeSelect" style="flex:1;">
+              <option value="contains">Tengah / Mengandung (Contains)</option>
+              <option value="prefix">Awalan (Starts With)</option>
+              <option value="suffix">Belakang / Akhiran (Ends With)</option>
+              <option value="exact">Sama Persis (Exact)</option>
+            </select>
+            <select id="sheetSelect" style="flex:1;">
+              <option value="">Semua 4 Sheet Raw Data</option>
+              <option value="1_Raw_Data.csv">Hanya 1_Raw_Data</option>
+              <option value="2_Raw_Data2.csv">Hanya 2_Raw_Data2</option>
+              <option value="3_Raw_Data3.csv">Hanya 3_Raw_Data3</option>
+              <option value="4_Raw_Data4.csv">Hanya 4_Raw_Data4</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field-stack">
+          <div>
+            <label for="outletPembukaInput">Outlet Pembuka</label>
+            <input id="outletPembukaInput" list="dlOutletPembuka" type="text" placeholder="Pilih atau ketik Outlet Pembuka..." autocomplete="off" />
+            <datalist id="dlOutletPembuka"></datalist>
+          </div>
+          <div>
+            <label for="nextStopInput">Pemberhentian Selanjutnya</label>
+            <input id="nextStopInput" list="dlNextStop" type="text" placeholder="Pilih atau ketik Pemberhentian Selanjutnya..." autocomplete="off" />
+            <datalist id="dlNextStop"></datalist>
+          </div>
+        </div>
+
+        <div class="field-stack">
+          <div>
+            <label for="gatewayAsalInput">Gateway Asal</label>
+            <input id="gatewayAsalInput" list="dlGatewayAsal" type="text" placeholder="Pilih atau ketik Gateway Asal..." autocomplete="off" />
+            <datalist id="dlGatewayAsal"></datalist>
+          </div>
+          <div>
+            <label for="gatewayTujuanInput">Gateway Tujuan</label>
+            <input id="gatewayTujuanInput" list="dlGatewayTujuan" type="text" placeholder="Pilih atau ketik Gateway Tujuan..." autocomplete="off" />
+            <datalist id="dlGatewayTujuan"></datalist>
+          </div>
+        </div>
+
+        <div class="field-stack">
+          <div>
+            <label for="outletTujuanInput">Outlet Tujuan</label>
+            <input id="outletTujuanInput" list="dlOutletTujuan" type="text" placeholder="Pilih atau ketik Outlet Tujuan..." autocomplete="off" />
+            <datalist id="dlOutletTujuan"></datalist>
+          </div>
+          <div>
+            <label for="limitSelect">Maksimal Baris</label>
+            <select id="limitSelect">
+              <option value="200">200 baris</option>
+              <option value="500" selected>500 baris</option>
+              <option value="2000">2.000 baris</option>
+              <option value="10000">10.000 baris</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="action-bar">
+        <span class="status-text" id="statusText">Memuat daftar pilihan dari Raw Data...</span>
+        <div class="action-buttons">
+          <button class="btn btn-primary" id="searchBtn" type="button" style="min-width:120px;">Cari</button>
+          <button class="btn btn-secondary" id="copyAllAwbBtn" type="button">Salin AWB</button>
+          <button class="btn btn-primary" id="exportBtn" type="button" style="background:#16a34a;">Excel</button>
+          <button class="btn btn-secondary" id="extractRawBtn" type="button" title="Extract file Excel terbaru di Downloads PC server">Extract Server</button>
+          <button class="btn btn-secondary" id="uploadExtractBtn" type="button" title="Upload file .xlsx dari PC ini lalu extract di server">Upload &amp; Extract (.xlsx)</button>
+          <input id="uploadExtractInput" type="file" accept=".xlsx" style="display:none;" />
+          <button class="btn btn-ghost" id="resetBtn" type="button">Reset</button>
+        </div>
+      </div>
+    </section>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>No</th>
+            <th>Sumber Sheet</th>
+            <th>No. Waybill</th>
+            <th>Tgl Simpan Gudang</th>
+            <th>Outlet Penanggungjawab</th>
+            <th>Status Simpan Gudang</th>
+            <th>Berat (kg)</th>
+            <th>Volume (m3)</th>
+            <th>DFOD</th>
+            <th>Waktu Buka Waybill</th>
+            <th>Outlet Pembuka</th>
+            <th>Waktu Kedatangan</th>
+            <th>Pemberhentian Selanjutnya</th>
+            <th>Gateway Asal</th>
+            <th>Gateway Tujuan</th>
+            <th>Outlet Tujuan</th>
+            <th>Frekuensi Kirim</th>
+            <th>Durasi Simpan (h)</th>
+            <th>Scan Bermasalah</th>
+            <th>Status Penangguhan</th>
+          </tr>
+        </thead>
+        <tbody id="tableBody">
+          <tr><td colspan="20" style="text-align:center;color:var(--muted);padding:28px;">Belum ada pencarian.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </main>
+
+  <script src="vendor/xlsx.full.min.js"></script>
+  <script src="raw-search.js"></script>
+</body>
+</html>

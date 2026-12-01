@@ -11,9 +11,11 @@ const auditRoutes = require('./routes/auditRoutes');
 const kendaraanRoutes = require('./routes/kendaraanRoutes');
 const jfsRoutes = require('./routes/jfsRoutes');
 const ptoRoutes = require('./routes/ptoRoutes');
-const fifoReportRoutes = require('./routes/fifoReportRoutes');
+const fifoReportRoutes = require('./routes/fifoReportRoutes');
+
 const gudangRuteRoutes = require('./routes/gudangRuteRoutes');
 const { buildHtml } = require('../scripts/build-html');
+const { handleToolApi, PUBLIC_DIR: toolsPublicDir } = require('../problem-foto-viewer/server');
 
 const app = express();
 app.set('trust proxy', 1);
@@ -139,9 +141,26 @@ app.use('/api', auditRoutes);
 app.use('/api', kendaraanRoutes);
 app.use('/api/jfs', jfsRoutes);
 app.use('/api/pto', ptoRoutes);
-app.use('/api/reports/fifo-spot', fifoReportRoutes);
+app.use('/api/reports/fifo-spot', fifoReportRoutes);
+
 app.use('/api/gudang-rute', gudangRuteRoutes);
 app.use('/api/auth', authRoutes);
+
+// Integrated Tools API (Cari Raw, Foto Viewer, NineCode, Extract Raw Data)
+app.use(async (req, res, next) => {
+  try {
+    const requestUrl = new URL(req.originalUrl, `http://${req.headers.host || 'localhost'}`);
+    const handled = await handleToolApi(req, res, requestUrl);
+    if (handled) return;
+  } catch (err) {
+    console.error('Tool API error:', err.message);
+    if (!res.headersSent) {
+      res.status(500).json({ success: false, error: err.message });
+    }
+    return;
+  }
+  next();
+});
 
 // ==============================================================================
 // SYSTEM HEALTH CHECK ENDPOINT
@@ -205,6 +224,26 @@ app.use(express.static(publicDir, {
     res.setHeader('Cache-Control', 'no-store');
   },
 }));
+
+// Integrated Tools Static Pages (/tools/* + shortcut aliases)
+app.use('/tools', express.static(toolsPublicDir, {
+  index: 'index.html',
+  setHeaders: (res) => {
+    res.setHeader('Cache-Control', 'no-store');
+  },
+}));
+
+const cctvStudioPath = path.resolve(__dirname, '../../warehouse_cctv_fov_studio.html');
+app.get(['/tools/warehouse_cctv_fov_studio.html', '/cctv-studio'], (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  res.sendFile(cctvStudioPath);
+});
+app.get('/cari-raw', (req, res) => res.redirect('/tools/raw-search.html'));
+app.get('/foto-viewer', (req, res) => res.redirect('/tools/index.html'));
+app.get('/nine-code', (req, res) => res.redirect('/tools/nine-code.html'));
+app.get('/cv', (req, res) => res.redirect('/cv.html'));
+app.get('/tools/cv.html', (req, res) => res.redirect('/cv.html'));
+app.get('/cari-3-sheet', (req, res) => res.redirect('/cari-3-sheet.html'));
 
 app.get('/', (req, res) => {
   try { buildHtml(); } catch (e) { console.warn('⚠️ Build HTML warning:', e.message); }
