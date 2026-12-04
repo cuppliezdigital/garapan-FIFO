@@ -63,8 +63,7 @@ const requiredFiles = [
   path.join(PUBLIC_DIR, 'partials', 'advance', 'pto.html'),
   path.join(PUBLIC_DIR, 'partials', 'advance', 'barcode.html'),
   path.join(PUBLIC_DIR, 'partials', 'advance', 'print-awb.html'),
-  path.join(PUBLIC_DIR, 'partials', 'advance', 'wajib-kirim.html'),
-  path.join(PUBLIC_DIR, 'partials', 'advance', 'gudang-rute.html'),
+  path.join(PUBLIC_DIR, 'partials', 'advance', 'wajib-kirim.html'),
   path.join(PUBLIC_DIR, 'partials', 'modals', 'modals.html'),
   path.join(ROOT_DIR, 'backend', 'server.js'),
 ];
@@ -247,8 +246,7 @@ const requiredAdvancePanes = [
   'viewPto',
   'viewBarcodeGen',
   'viewPrintAwb',
-  'viewWajibKirim',
-  'viewGudangRute'
+  'viewWajibKirim'
 ];
 
 let allPanesFound = true;
@@ -260,7 +258,7 @@ requiredAdvancePanes.forEach((id) => {
   }
 });
 if (allPanesFound) {
-  pass(`Semua 9 Sub-Tab Advance (Rekonsiliasi, Kendaraan, Feishu, JFS, PTO, Barcode, Cetak AWB, Wajib Kirim, Gudang & Rute) lengkap.`);
+  pass(`Semua 8 Sub-Tab Advance (Rekonsiliasi, Kendaraan, Feishu, JFS, PTO, Barcode, Cetak AWB, Wajib Kirim) lengkap.`);
 }
 
 // -----------------------------------------------------------------------------

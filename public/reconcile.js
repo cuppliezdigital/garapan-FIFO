@@ -9,6 +9,7 @@
 
   let reconcileDataMode1 = null; // Stored results for Mode 1 (1 File Resi Tugas)
   let reconcileDataMode2 = null; // Stored results for Mode 2 (Multi-File Transitan)
+  let reconcileDataMode3 = null;
 
   let reconcileDataState = {
     totalLoaded: 0,
@@ -33,8 +34,10 @@
   // DOM Elements
   const tabSingle = document.getElementById('tabModeSingle');
   const tabMulti = document.getElementById('tabModeMulti');
+  const tabJfs = document.getElementById('tabModeJfs');
   const areaSingle = document.getElementById('reconcileSingleUploadArea');
   const areaMulti = document.getElementById('reconcileMultiUploadArea');
+  const areaJfs = document.getElementById('reconcileJfsUploadArea');
   const dropzoneSingle = document.getElementById('dropzoneSingle');
   const inputSingle = document.getElementById('reconcileSingleFileInput');
   const btnBrowseSingle = document.getElementById('btnBrowseSingle');
@@ -120,11 +123,18 @@
   if (tabSingle && tabMulti) {
     tabSingle.addEventListener('click', () => switchMode('single'));
     tabMulti.addEventListener('click', () => switchMode('multi'));
+    if (tabJfs) tabJfs.addEventListener('click', () => switchMode('jfs'));
   }
 
   function switchMode(mode) {
     currentReconcileMode = mode;
     reconcileCurrentPage = 1;
+    if (tabJfs) {
+      tabJfs.classList.toggle('active', mode === 'jfs');
+      tabJfs.setAttribute('aria-selected', mode === 'jfs' ? 'true' : 'false');
+    }
+    if (areaJfs) areaJfs.classList.toggle('hidden', mode !== 'jfs');
+
     if (mode === 'single') {
       tabSingle.classList.add('active');
       tabSingle.setAttribute('aria-selected', 'true');
@@ -140,7 +150,7 @@
         if (resultsSection) resultsSection.classList.add('hidden');
         if (paginationBar) paginationBar.classList.add('hidden');
       }
-    } else {
+    } else if (mode === 'multi') {
       tabMulti.classList.add('active');
       tabMulti.setAttribute('aria-selected', 'true');
       tabSingle.classList.remove('active');
@@ -150,6 +160,20 @@
 
       if (reconcileDataMode2) {
         reconcileDataState = reconcileDataMode2;
+        renderResults(false);
+      } else {
+        if (resultsSection) resultsSection.classList.add('hidden');
+        if (paginationBar) paginationBar.classList.add('hidden');
+      }
+    } else {
+      tabSingle.classList.remove('active');
+      tabSingle.setAttribute('aria-selected', 'false');
+      tabMulti.classList.remove('active');
+      tabMulti.setAttribute('aria-selected', 'false');
+      if (areaSingle) areaSingle.classList.add('hidden');
+      if (areaMulti) areaMulti.classList.add('hidden');
+      if (reconcileDataMode3) {
+        reconcileDataState = reconcileDataMode3;
         renderResults(false);
       } else {
         if (resultsSection) resultsSection.classList.add('hidden');
@@ -208,6 +232,89 @@
   }
 
   setupKpiCardClicks();
+
+  const btnExecuteJfsReconcile = document.getElementById('btnExecuteJfsReconcile');
+  const jfsBegin = document.getElementById('jfsReconcileBegin');
+  const jfsEnd = document.getElementById('jfsReconcileEnd');
+  const jfsTransfer = document.getElementById('jfsReconcileTransfer');
+  const jfsWaybill = document.getElementById('jfsReconcileWaybill');
+
+  function initializeJfsReconcileDates() {
+    if (!jfsBegin || !jfsEnd) return;
+    const now = new Date();
+    const pad = (n) => String(n).padStart(2, '0');
+    const date = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+    if (!jfsBegin.value) jfsBegin.value = `${date}T00:00`;
+    if (!jfsEnd.value) jfsEnd.value = `${date}T23:59`;
+  }
+  initializeJfsReconcileDates();
+
+  if (btnExecuteJfsReconcile) {
+    btnExecuteJfsReconcile.addEventListener('click', executeJfsReconcile);
+  }
+
+  async function executeJfsReconcile() {
+    initializeJfsReconcileDates();
+    const beginDate = jfsBegin?.value ? jfsBegin.value.replace('T', ' ') + ':00' : '';
+    const endDate = jfsEnd?.value ? jfsEnd.value.replace('T', ' ') + ':00' : '';
+    try {
+      showLoading('Menarik data scan JFS...', 'Membaca seluruh halaman berdasarkan filter rekonsiliasi...');
+      const token = localStorage.getItem('token');
+      const response = await fetch('/api/jfs/reconcile-barscan', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          beginDate,
+          endDate,
+          transferCode: jfsTransfer?.value.trim() || '',
+          waybillNo: jfsWaybill?.value.trim() || '',
+        }),
+      });
+      const json = await response.json();
+      if (!response.ok || !json.success) {
+        throw new Error(json.error || json.message || 'Gagal mengambil data rekonsiliasi JFS');
+      }
+
+      const allList = (json.records || []).map((row) => ({
+        waybill: row.waybill,
+        status: row.hasUnload ? 'sudah_bongkar' : 'belum_bongkar',
+        namaBarang: row.namaBarang || '-',
+        weight: Number(row.weight) || 0,
+        koli: Number(row.packageNumber) || 1,
+        resiTugas: row.transferCode || '-',
+        origin: row.origin || '-',
+        destination: row.destination || '-',
+        waktuMuat: row.firstScan || '',
+        waktuBongkar: row.lastScan || '',
+        gwMuat: row.origin || '-',
+        gwBongkar: row.destination || '-',
+        reconciliationStatus: row.status,
+        scanCount: row.scanCount,
+      }));
+
+      reconcileDataMode3 = {
+        totalLoaded: allList.length,
+        totalLoadedWeight: allList.reduce((sum, row) => sum + (row.weight || 0), 0),
+        totalUnloaded: allList.filter((row) => row.status === 'sudah_bongkar').length,
+        allList,
+        matchedList: allList.filter((row) => row.status === 'sudah_bongkar'),
+        unmatchedList: allList.filter((row) => row.status === 'belum_bongkar'),
+        origins: new Set(allList.map((row) => row.origin).filter((value) => value && value !== '-')),
+        destinations: new Set(allList.map((row) => row.destination).filter((value) => value && value !== '-')),
+      };
+      reconcileDataState = reconcileDataMode3;
+      activeKpiFilter = 'all';
+      reconcileCurrentPage = 1;
+      hideLoading();
+      renderResults(true);
+    } catch (error) {
+      hideLoading();
+      alert(error.message);
+    }
+  }
 
   // 3. File Parsing Helper using SheetJS
   async function parseFileRows(file) {

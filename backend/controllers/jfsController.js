@@ -131,6 +131,19 @@ async function clearLogs(req, res) {
   }
 }
 
+async function reconcileBarscan(req, res) {
+  try {
+    const result = await jfsService.fetchJfsBarscanForReconciliation(req.body || {});
+    res.json(result);
+  } catch (error) {
+    console.error('jfsController reconcileBarscan error:', error);
+    res.status(400).json({
+      success: false,
+      error: error.message || 'Gagal menjalankan rekonsiliasi JFS',
+    });
+  }
+}
+
 async function getFlowSummary(req, res) {
   try {
     const { siteCode, date } = req.query || {};
@@ -286,6 +299,7 @@ module.exports = {
   triggerSync,
   getLogs,
   clearLogs,
+  reconcileBarscan,
   getFlowSummary,
   getFlowTrend,
   getFlowDetail,

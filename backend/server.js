@@ -13,7 +13,6 @@ const jfsRoutes = require('./routes/jfsRoutes');
 const ptoRoutes = require('./routes/ptoRoutes');
 const fifoReportRoutes = require('./routes/fifoReportRoutes');
 
-const gudangRuteRoutes = require('./routes/gudangRuteRoutes');
 const { buildHtml } = require('../scripts/build-html');
 const { handleToolApi, PUBLIC_DIR: toolsPublicDir } = require('../problem-foto-viewer/server');
 
@@ -143,7 +142,6 @@ app.use('/api/jfs', jfsRoutes);
 app.use('/api/pto', ptoRoutes);
 app.use('/api/reports/fifo-spot', fifoReportRoutes);
 
-app.use('/api/gudang-rute', gudangRuteRoutes);
 app.use('/api/auth', authRoutes);
 
 // Integrated Tools API (Cari Raw, Foto Viewer, NineCode, Extract Raw Data)

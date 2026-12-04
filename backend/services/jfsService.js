@@ -431,6 +431,128 @@ async function fetchAllJfsWaybills() {
   return { rawCount: allRecords.length, rows: normalizedRows };
 }
 
+async function fetchJfsBarscanForReconciliation(filters = {}) {
+  const cfg = await getConfig();
+  if (!cfg.authtoken) throw new Error('JFS authtoken belum diatur.');
+
+  const now = new Date();
+  const pad = (n) => String(n).padStart(2, '0');
+  const localDate = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+  const beginDate = String(filters.beginDate || `${localDate} 00:00:00`).trim();
+  const endDate = String(filters.endDate || `${localDate} 23:59:59`).trim();
+  const scanSite = String(filters.scanSite || cfg.scanSiteCode || 'JKT99A').trim();
+  const transferCode = String(filters.transferCode || '').trim();
+  const waybillNo = String(filters.waybillNo || '').trim();
+  const size = Math.min(1000, Math.max(20, parseInt(filters.size, 10) || 500));
+
+  const basePayload = {
+    beginDate,
+    endDate,
+    scanSite,
+    sortName: 'scanDate',
+    sortOrder1: 'asc1',
+    bilNos: waybillNo ? [waybillNo] : [],
+    querySub: '',
+    reachAddressList: [],
+    sendSites: [],
+    billType: 1,
+    transferCode: transferCode ? [transferCode] : [],
+    convertResultFromDictionCode: 'scanType|266,banCi|170,expreeType|240',
+    countryId: '1',
+  };
+
+  let total = 0;
+  const records = [];
+  try {
+    const countPayload = { ...basePayload, current: 1, size: 10 };
+    const countResult = await requestJfsApi(cfg.authtoken, countPayload, 'realtime_barscan_query', 'scanQueryConstantlyNew|businessIndicatorIndex');
+    total = Number(countResult?.data?.total || 0);
+  } catch (err) {
+    console.warn('[JFS Reconciliation] Count gagal, memakai fallback pagination:', err.message);
+  }
+
+  const totalPages = total > 0 ? Math.ceil(total / size) : 50;
+  for (let page = 1; page <= totalPages; page++) {
+    const result = await requestJfsApi(cfg.authtoken, {
+      ...basePayload,
+      current: page,
+      size,
+    }, 'realtime_barscan_query', 'scanQueryConstantlyNew|businessIndicatorIndex');
+    const pageRecords = result?.data?.records || [];
+    records.push(...pageRecords);
+    if (!pageRecords.length || (total === 0 && pageRecords.length < size)) break;
+  }
+
+  const uniqueMap = new Map();
+  for (const record of records) {
+    const waybill = String(record.billcode || record.billCode || record.waybill || record.waybillNo || record.bilNo || '').trim();
+    if (!waybill) continue;
+    if (!uniqueMap.has(waybill)) uniqueMap.set(waybill, []);
+    uniqueMap.get(waybill).push(record);
+  }
+
+  let stuckMap = new Map();
+  try {
+    const [stuckRows] = await db.query(
+      'SELECT waybill, nama_barang, weight, package_number, outlet_asal, outlet, tlc, stuck, status FROM monitoring_stuck'
+    );
+    stuckMap = new Map(stuckRows.map((row) => [String(row.waybill || '').trim(), row]));
+  } catch (err) {
+    console.warn('[JFS Reconciliation] Tabel monitoring_stuck belum tersedia:', err.message);
+  }
+
+  const reconciliation = [];
+  for (const [waybill, scans] of uniqueMap.entries()) {
+    const sorted = scans.slice().sort((a, b) =>
+      String(a.scanDate || a.operateScanTime || a.scanTime || '').localeCompare(
+        String(b.scanDate || b.operateScanTime || b.scanTime || '')
+      )
+    );
+    const first = sorted[0] || {};
+    const last = sorted[sorted.length - 1] || {};
+    const scanTypes = sorted.map((row) => String(row.scanType || row.scanTypeName || row.operateScanType || '').trim()).filter(Boolean);
+    const hasUnload = scanTypes.some((value) => /bongkar|tiba|sampai|unload|arriv/i.test(value));
+    const stuck = stuckMap.get(waybill);
+
+    const status = stuck ? 'cocok_jfs_fifo' : 'jfs_saja';
+
+    reconciliation.push({
+      waybill,
+      status,
+      hasUnload,
+      scanCount: sorted.length,
+      scanTypes,
+      firstScan: first.scanDate || first.operateScanTime || first.scanTime || '',
+      lastScan: last.scanDate || last.operateScanTime || last.scanTime || '',
+      origin: first.outletName || first.sendSiteName || first.operateSiteName || first.scanSite || '',
+      destination: last.reachAddressName || last.destinationSiteName || last.nextSiteName || '',
+      transferCode: first.transferCode || first.loadTaskNo || first.resiTaskNo || transferCode,
+      namaBarang: stuck?.nama_barang || first.goodsName || first.goodsNameDesc || '-',
+      weight: stuck?.weight || first.weight || '0',
+      packageNumber: stuck?.package_number || first.packageNumber || first.koli || '1',
+      raw: last,
+    });
+  }
+
+  reconciliation.sort((a, b) => a.waybill.localeCompare(b.waybill));
+  const summary = reconciliation.reduce((result, row) => {
+    result.total++;
+    if (row.status === 'cocok_jfs_fifo') result.matched++;
+    else result.jfsOnly++;
+    if (row.hasUnload) result.unloaded++;
+    else result.notUnloaded++;
+    return result;
+  }, { total: 0, matched: 0, jfsOnly: 0, unloaded: 0, notUnloaded: 0 });
+
+  return {
+    success: true,
+    filters: { beginDate, endDate, scanSite, transferCode, waybillNo },
+    totalFetched: records.length,
+    summary,
+    records: reconciliation,
+  };
+}
+
 async function syncJfsWaybillsToMonitoring(rows, actor = null) {
   const connection = await db.getConnection();
   let importedCount = 0;
@@ -1657,6 +1779,7 @@ module.exports = {
   updateConfig,
   testJfsConnection,
   fetchAllJfsWaybills,
+  fetchJfsBarscanForReconciliation,
   syncJfsToDatabase,
   getJfsFlowSummary,
   getJfsFlowTrend,

@@ -29,6 +29,10 @@
                     <span class="tab-icon">🚚</span>
                     <span class="tab-label">Rekonsiliasi 2 File / Multi-File Transitan</span>
                   </button>
+                  <button type="button" class="reconcile-tab-btn" id="tabModeJfs" role="tab" aria-selected="false">
+                    <span class="tab-icon">LIVE</span>
+                    <span class="tab-label">Rekonsiliasi JFS Realtime</span>
+                  </button>
                 </div>
               </div>
 
@@ -133,6 +137,37 @@
                       </svg>
                       <span>Mulai Rekonsiliasi Data Transitan</span>
                     </button>
+                  </div>
+                </div>
+
+                <!-- MODE 3: JFS LIVE RECONCILIATION -->
+                <div id="reconcileJfsUploadArea" class="upload-mode-container hidden">
+                  <div class="reconcile-dropzone">
+                    <div class="dropzone-inner" style="padding: 24px;">
+                      <div class="hunter-filters-grid" style="width: 100%; max-width: 980px;">
+                        <div class="hunter-filter-item">
+                          <label for="jfsReconcileBegin"><span>Waktu Mulai</span></label>
+                          <input type="datetime-local" id="jfsReconcileBegin" class="col-filter-input" />
+                        </div>
+                        <div class="hunter-filter-item">
+                          <label for="jfsReconcileEnd"><span>Waktu Selesai</span></label>
+                          <input type="datetime-local" id="jfsReconcileEnd" class="col-filter-input" />
+                        </div>
+                        <div class="hunter-filter-item">
+                          <label for="jfsReconcileTransfer"><span>Nomor Resi Tugas</span></label>
+                          <input type="text" id="jfsReconcileTransfer" class="col-filter-input" placeholder="Contoh: WFGX26120300690" />
+                        </div>
+                        <div class="hunter-filter-item">
+                          <label for="jfsReconcileWaybill"><span>Nomor Resi AWB</span></label>
+                          <input type="text" id="jfsReconcileWaybill" class="col-filter-input" placeholder="Kosongkan untuk semua" />
+                        </div>
+                      </div>
+                      <div class="dropzone-actions" style="margin-top: 18px;">
+                        <button type="button" class="reconcile-btn-primary" id="btnExecuteJfsReconcile">
+                          <span>Tarik &amp; Rekonsiliasi JFS Sekarang</span>
+                        </button>
+                      </div>
+                    </div>
                   </div>
                 </div>
 

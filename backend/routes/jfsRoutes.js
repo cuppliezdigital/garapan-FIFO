@@ -22,6 +22,7 @@ router.delete('/logs', authMiddleware, requireAdminOrGm, jfsController.clearLogs
 router.get('/flow-summary', authMiddleware, jfsController.getFlowSummary);
 router.get('/flow-trend', authMiddleware, jfsController.getFlowTrend);
 router.get('/flow-detail', authMiddleware, jfsController.getFlowDetail);
+router.post('/reconcile-barscan', authMiddleware, jfsController.reconcileBarscan);
 
 // Waybill Thermal Print & Preview (Bisa diakses oleh semua operator yang login)
 router.post('/print-waybill', authMiddleware, jfsController.printWaybillPdf);
