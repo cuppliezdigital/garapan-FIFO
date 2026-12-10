@@ -142,9 +142,16 @@
 
                 <!-- MODE 3: JFS LIVE RECONCILIATION -->
                 <div id="reconcileJfsUploadArea" class="upload-mode-container hidden">
-                  <div class="reconcile-dropzone">
-                    <div class="dropzone-inner" style="padding: 24px;">
-                      <div class="hunter-filters-grid" style="width: 100%; max-width: 980px;">
+                  <div class="reconcile-dropzone jfs-reconcile-panel">
+                    <div class="dropzone-inner jfs-reconcile-inner">
+                      <div class="jfs-reconcile-heading">
+                        <div>
+                          <span class="jfs-reconcile-eyebrow">SUMBER DATA REALTIME</span>
+                          <h3>Tarik data JFS</h3>
+                        </div>
+                        <span class="jfs-live-badge"><span></span>LIVE</span>
+                      </div>
+                      <div class="jfs-reconcile-filters">
                         <div class="hunter-filter-item">
                           <label for="jfsReconcileBegin"><span>Waktu Mulai</span></label>
                           <input type="datetime-local" id="jfsReconcileBegin" class="col-filter-input" />
@@ -162,9 +169,12 @@
                           <input type="text" id="jfsReconcileWaybill" class="col-filter-input" placeholder="Kosongkan untuk semua" />
                         </div>
                       </div>
-                      <div class="dropzone-actions" style="margin-top: 18px;">
+                      <div class="dropzone-actions jfs-reconcile-actions">
                         <button type="button" class="reconcile-btn-primary" id="btnExecuteJfsReconcile">
-                          <span>Tarik &amp; Rekonsiliasi JFS Sekarang</span>
+                          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M20 11a8.1 8.1 0 0 0-15.5-2M4 4v5h5"/><path d="M4 13a8.1 8.1 0 0 0 15.5 2M20 20v-5h-5"/>
+                          </svg>
+                          <span>Tarik &amp; Rekonsiliasi JFS</span>
                         </button>
                       </div>
                     </div>

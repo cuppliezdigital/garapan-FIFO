@@ -265,9 +265,27 @@ if (extractRawBtn) {
       if (!startRes.ok || !startData.success) {
         throw new Error(startData.error || 'Gagal memulai extract');
       }
+      const poll = setInterval(async () => {
+        try {
+          const stRes = await fetch('/api/extract-raw-data/status');
+          const st = await stRes.json();
+          if (!st.running) {
+            clearInterval(poll);
+            extractRawBtn.disabled = false;
+            extractRawBtn.textContent = 'Extract Raw';
+            if (st.lastError) {
+              el.statusText.textContent = 'Extract gagal: ' + st.lastError;
+            } else {
+              el.statusText.textContent = 'Extract selesai! Memuat ulang daftar dropdown...';
+              await loadRawOptions();
+            }
+          }
+        } catch (_) {}
+      }, 2500);
       startExtractPolling(extractRawBtn, 'Extract Server');
     } catch (err) {
       extractRawBtn.disabled = false;
+      extractRawBtn.textContent = 'Extract Raw';
       extractRawBtn.textContent = 'Extract Server';
       el.statusText.textContent = 'Error extract: ' + err.message;
     }

@@ -36,117 +36,159 @@
               </div>
 
               <!-- FILTER & SEARCH CARD -->
-              <div class="pto-filter-card">
-                <!-- PRESET DATE BUTTONS -->
-                <div class="pto-filter-row">
-                  <div class="pto-preset-chips" id="ptoDatePresets">
-                    <span class="pto-chip-label">Preset Tanggal:</span>
-                    <button type="button" class="pto-chip" data-days="0">Hari Ini</button>
-                    <button type="button" class="pto-chip" data-days="3">3 Hari</button>
-                    <button type="button" class="pto-chip" data-days="7">7 Hari</button>
-                    <button type="button" class="pto-chip" data-days="15">15 Hari</button>
-                    <button type="button" class="pto-chip active" data-days="30">30 Hari (1 Bulan)</button>
-                    <button type="button" class="pto-chip" data-days="custom">Custom Bebas</button>
-                  </div>
-                </div>
+  <div class="pto-filter-card">
+  <!-- CARD HEAD: JUDUL + PRESET TANGGAL -->
+  <div class="pto-filter-card-head">
+  <div class="pto-filter-card-title">
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+  <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/>
+  </svg>
+  <span>Filter Pencarian Data PTO</span>
+  </div>
+  <div class="pto-preset-chips" id="ptoDatePresets">
+  <span class="pto-chip-label">Preset:</span>
+  <button type="button" class="pto-chip" data-days="0">Hari Ini</button>
+  <button type="button" class="pto-chip" data-days="3">3 Hari</button>
+  <button type="button" class="pto-chip" data-days="7">7 Hari</button>
+  <button type="button" class="pto-chip" data-days="15">15 Hari</button>
+  <button type="button" class="pto-chip active" data-days="30">30 Hari</button>
+  <button type="button" class="pto-chip" data-days="custom">Custom</button>
+  </div>
+  </div>
 
-                <!-- MAIN CONTROLS ROW -->
-                <form id="ptoFilterForm" class="pto-filter-grid">
-                  <div class="pto-field-group">
-                    <label for="ptoStartDate">Tanggal Awal (Bebas)</label>
-                    <input type="date" id="ptoStartDate" class="pto-input" required />
-                  </div>
+  <!-- MAIN CONTROLS -->
+  <form id="ptoFilterForm" class="pto-filter-form">
+  <!-- SECTION 1: PERIODE, SITE & SUMBER -->
+  <div class="pto-filter-section">
+  <div class="pto-filter-section-title">
+  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+  <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
+  <line x1="16" y1="2" x2="16" y2="6"/>
+  <line x1="8" y1="2" x2="8" y2="6"/>
+  <line x1="3" y1="10" x2="21" y2="10"/>
+  </svg>
+  <span>Periode, Site &amp; Sumber Order</span>
+  </div>
+  <div class="pto-filter-grid">
+  <div class="pto-field-group">
+  <label for="ptoStartDate">Tanggal Awal</label>
+  <input type="date" id="ptoStartDate" class="pto-input" required />
+  </div>
 
-                  <div class="pto-field-group">
-                    <label for="ptoEndDate">Tanggal Akhir (Bebas)</label>
-                    <input type="date" id="ptoEndDate" class="pto-input" required />
-                  </div>
+  <div class="pto-field-group">
+  <label for="ptoEndDate">Tanggal Akhir</label>
+  <input type="date" id="ptoEndDate" class="pto-input" required />
+  </div>
 
-                  <div class="pto-field-group">
-                    <label for="ptoSiteCode">Kode Site / Outlet Asal</label>
-                    <input type="text" id="ptoSiteCode" class="pto-input" value="JKT99A" placeholder="Contoh: JKT99A atau kode outlet drop point" style="text-transform: uppercase; font-family: monospace; font-weight: 700; color: #38bdf8;" />
-                  </div>
+  <div class="pto-field-group">
+  <label for="ptoSiteCode">Kode Site / Outlet Asal</label>
+  <input type="text" id="ptoSiteCode" class="pto-input pto-input-code" value="JKT99A" placeholder="Contoh: JKT99A" />
+  </div>
 
-                  <div class="pto-field-group">
-                    <label for="ptoOrderSource">Sumber Platform</label>
-                    <select id="ptoOrderSource" class="pto-input">
-                      <option value="all">Semua Platform (All)</option>
-                      <option value="shopee">Shopee</option>
-                      <option value="Tokopedia">Tokopedia</option>
-                      <option value="TikTok">TikTok</option>
-                    </select>
-                  </div>
+  <div class="pto-field-group">
+  <label for="ptoOrderSource">Sumber Platform</label>
+  <select id="ptoOrderSource" class="pto-input">
+  <option value="all">Semua Platform (All)</option>
+  <option value="shopee">Shopee</option>
+  <option value="Tokopedia">Tokopedia</option>
+  <option value="TikTok">TikTok</option>
+  </select>
+  </div>
 
-                  <div class="pto-field-group">
-                    <label for="ptoGoodsName">Nama Barang / Produk</label>
-                    <input type="text" id="ptoGoodsName" class="pto-input" placeholder="Contoh: baju, jaket, kulkas..." />
-                  </div>
+  <div class="pto-field-group">
+  <label for="ptoPageSize">Baris per Halaman</label>
+  <select id="ptoPageSize" class="pto-input">
+  <option value="50">50 Baris</option>
+  <option value="100" selected>100 Baris (Rekomendasi)</option>
+  <option value="200">200 Baris</option>
+  <option value="300">300 Baris</option>
+  <option value="500">500 Baris</option>
+  <option value="1000">1.000 Baris (Maksimal)</option>
+  </select>
+  </div>
+  </div>
+  </div>
 
-                  <div class="pto-field-group">
-                    <label for="ptoPersonName">Penerima / Pengirim</label>
-                    <input type="text" id="ptoPersonName" class="pto-input" placeholder="Contoh: Bu Entin, Budi, Toko Berkah..." />
-                  </div>
+  <!-- SECTION 2: KATA KUNCI -->
+  <div class="pto-filter-section">
+  <div class="pto-filter-section-title">
+  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+  <circle cx="11" cy="11" r="7"/>
+  <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+  </svg>
+  <span>Kata Kunci Data Order</span>
+  </div>
+  <div class="pto-filter-grid pto-filter-grid-2">
+  <div class="pto-field-group">
+  <label for="ptoGoodsName">Nama Barang / Produk</label>
+  <input type="text" id="ptoGoodsName" class="pto-input" placeholder="Contoh: baju, jaket, kulkas..." />
+  </div>
 
-                  <div class="pto-field-group">
-                    <label for="ptoPageSize">Baris per Halaman</label>
-                    <select id="ptoPageSize" class="pto-input">
-                      <option value="50">50 Baris</option>
-                      <option value="100" selected>100 Baris (Rekomendasi)</option>
-                      <option value="200">200 Baris</option>
-                      <option value="300">300 Baris</option>
-                      <option value="500">500 Baris</option>
-                      <option value="1000">1.000 Baris (Maksimal)</option>
-                    </select>
-                  </div>
+  <div class="pto-field-group">
+  <label for="ptoPersonName">Penerima / Pengirim</label>
+  <input type="text" id="ptoPersonName" class="pto-input" placeholder="Contoh: Bu Entin, Budi, Toko Berkah..." />
+  </div>
+  </div>
+  </div>
 
-                  <div class="pto-field-group full-width">
-                    <label for="ptoWaybillSearch">
-                      <span style="display: flex; align-items: center; justify-content: space-between; width: 100%;">
-                        <span style="display: flex; align-items: center; gap: 8px;">
-                          <span>Cari Nomor Resi (AWB) / Resi Sobek / No. Pesanan Marketplace</span>
-                          <span style="background: rgba(16, 185, 129, 0.15); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.3); font-size: 0.68rem; padding: 2px 7px; border-radius: 4px; font-weight: 700;">MULTI-AWB &amp; WILDCARD SUPPORT</span>
-                        </span>
-                        <span id="ptoSearchCountBadge" class="pto-search-count-badge hidden">0 Resi</span>
-                      </span>
-                      <small class="text-muted">(Bisa masukkan 1 atau BANYAK resi sekaligus! Copy-paste kolom Excel, pisah Enter/baris baru, spasi, atau gunakan tanda bintang * / titik ... untuk resi sobek)</small>
-                    </label>
-                    <div class="pto-search-input-wrap">
-                      <textarea id="ptoWaybillSearch" class="pto-input pto-search-textarea" rows="2" placeholder="Masukkan No. Resi / Resi Sobek (contoh: 2018*995, 2018...995, ID266645347008T)... Bisa copy-paste 1 kolom Excel langsung!"></textarea>
-                      <button type="button" class="btn-clear-input" id="btnClearPtoSearch" title="Bersihkan input">✕</button>
-                    </div>
-                    <span style="font-size: 0.74rem; color: #94a3b8; margin-top: 5px; display: block;">💡 <strong>Tips Resi Sobek:</strong> Jika resi hilang/sobek di tengah dan cuma kelihatan depan &amp; belakangnya, gunakan tanda bintang <code>*</code> atau titik <code>...</code> (contoh: <code>2018*995</code> atau <code>2018...995</code>). Tekan <kbd style="background: #334155; padding: 1px 5px; border-radius: 3px; font-size: 0.7rem; border: 1px solid #475569;">Ctrl</kbd> + <kbd style="background: #334155; padding: 1px 5px; border-radius: 3px; font-size: 0.7rem; border: 1px solid #475569;">Enter</kbd> untuk langsung cari.</span>
-                  </div>
+  <!-- SECTION 3: PENCARIAN RESI (MULTI-AWB) -->
+  <div class="pto-waybill-block">
+  <div class="pto-waybill-block-head">
+  <div class="pto-waybill-block-title">
+  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M21 8V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v2"/>
+  <path d="M3 16v2a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-2"/>
+  <line x1="7" y1="12" x2="17" y2="12"/>
+  </svg>
+  <span>Cari Nomor Resi (AWB) / Resi Sobek / No. Pesanan Marketplace</span>
+  </div>
+  <div class="pto-waybill-block-meta">
+  <span class="pto-support-badge">MULTI-AWB &amp; WILDCARD</span>
+  <span id="ptoSearchCountBadge" class="pto-search-count-badge hidden">0 Resi</span>
+  </div>
+  </div>
+  <label class="pto-waybill-hint" for="ptoWaybillSearch">
+  Bisa masukkan <strong>1 atau BANYAK resi sekaligus</strong> &mdash; copy-paste 1 kolom Excel, pisah Enter / spasi / koma.
+  </label>
+  <div class="pto-search-input-wrap">
+  <textarea id="ptoWaybillSearch" class="pto-input pto-search-textarea" rows="2" placeholder="Masukkan No. Resi / Resi Sobek (contoh: 2018*995, 2018...995, ID266645347008T)... Bisa copy-paste 1 kolom Excel langsung!"></textarea>
+  <button type="button" class="btn-clear-input" id="btnClearPtoSearch" title="Bersihkan input">✕</button>
+  </div>
+  <div class="pto-tips-inline">
+  <span>💡 <strong>Tips Resi Sobek:</strong> gunakan <code>*</code> atau <code>...</code> di tengah resi (contoh: <code>2018*995</code>).</span>
+  <span class="pto-kbd-hint"><kbd>Ctrl</kbd> + <kbd>Enter</kbd> untuk langsung mencari.</span>
+  </div>
+  </div>
 
-                  <div class="pto-actions-row full-width">
-                    <div class="pto-actions-left">
-                      <button type="submit" class="btn-pto-primary" id="btnSubmitPtoQuery">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-                        <span>Tarik &amp; Cari Data PTO</span>
-                      </button>
-                      <button type="button" class="btn-pto-secondary" id="btnResetPtoFilter">
-                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
-                        <span>Reset</span>
-                      </button>
-                    </div>
-                    <div class="pto-actions-right">
-                      <button type="button" class="btn-pto-tool" id="btnImportPtoExcel" title="Upload file Excel JFS Pelacakan Total Order (36 Kolom) agar nama pengirim, penerima, berat & alamat 100% lengkap">
-                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-                        <span>Import Excel PTO</span>
-                      </button>
-                      <input type="file" id="inputPtoExcelFile" accept=".xlsx, .xls, .csv, .tsv" style="display: none;" />
-                      <button type="button" class="btn-pto-tool" id="btnExportPtoExcel" title="Download data halaman ini ke Excel / CSV">
-                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-                        <span>Export Excel</span>
-                      </button>
-                      <button type="button" class="btn-pto-tool" id="btnCopyPtoSummary" title="Salin ringkasan nomor resi &amp; nama barang ke clipboard">
-                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
-                        <span id="btnCopyPtoSummaryText">Salin Ringkasan</span>
-                      </button>
-                    </div>
-                  </div>
-                </form>
-              </div>
-
+  <div class="pto-actions-row full-width">
+  <div class="pto-actions-left">
+  <button type="submit" class="btn-pto-primary" id="btnSubmitPtoQuery">
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+  <span>Tarik &amp; Cari Data PTO</span>
+  </button>
+  <button type="button" class="btn-pto-secondary" id="btnResetPtoFilter">
+  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+  <span>Reset</span>
+  </button>
+  </div>
+  <div class="pto-actions-right">
+  <button type="button" class="btn-pto-tool" id="btnImportPtoExcel" title="Upload file Excel JFS Pelacakan Total Order (36 Kolom) agar nama pengirim, penerima, berat & alamat 100% lengkap">
+  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+  <span>Import Excel PTO</span>
+  </button>
+  <input type="file" id="inputPtoExcelFile" accept=".xlsx, .xls, .csv, .tsv" style="display: none;" />
+  <button type="button" class="btn-pto-tool" id="btnExportPtoExcel" title="Download data halaman ini ke Excel / CSV">
+  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+  <span>Export Excel</span>
+  </button>
+  <button type="button" class="btn-pto-tool" id="btnCopyPtoSummary" title="Salin ringkasan nomor resi &amp; nama barang ke clipboard">
+  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+  <span id="btnCopyPtoSummaryText">Salin Ringkasan</span>
+  </button>
+  </div>
+  </div>
+  </form>
+  </div>
               <!-- KPI STAT STRIP -->
               <div class="pto-kpi-strip">
                 <div class="pto-kpi-item">
@@ -189,6 +231,27 @@
                         <th style="width: 100px; text-align: right;">NILAI / COD</th>
                         <th style="width: 85px; text-align: center;">AKSI</th>
                       </tr>
+  <tr class="pto-col-filter-row">
+  <th></th>
+  <th><input type="text" class="pto-col-filter" data-col="awb" placeholder="🔍 Cari AWB..." /></th>
+  <th><input type="text" class="pto-col-filter" data-col="platform" placeholder="🔍 Platform..." /></th>
+  <th><input type="text" class="pto-col-filter" data-col="goods" placeholder="🔍 Nama barang..." /></th>
+  <th><input type="text" class="pto-col-filter" data-col="weight" placeholder="🔍 Berat/koli..." /></th>
+  <th><input type="text" class="pto-col-filter" data-col="senderCompany" placeholder="🔍 Toko pengirim..." /></th>
+  <th><input type="text" class="pto-col-filter" data-col="sender" placeholder="🔍 Pengirim..." /></th>
+  <th><input type="text" class="pto-col-filter" data-col="origin" placeholder="🔍 Outlet/TLC..." /></th>
+  <th><input type="text" class="pto-col-filter" data-col="dest" placeholder="🔍 Outlet tujuan..." /></th>
+  <th><input type="text" class="pto-col-filter" data-col="receiver" placeholder="🔍 Penerima..." /></th>
+  <th><input type="text" class="pto-col-filter" data-col="receiverCompany" placeholder="🔍 Perusahaan..." /></th>
+  <th><input type="text" class="pto-col-filter" data-col="receiverMobile" placeholder="🔍 HP..." /></th>
+  <th><input type="text" class="pto-col-filter" data-col="address" placeholder="🔍 Alamat..." /></th>
+  <th><input type="text" class="pto-col-filter" data-col="cod" placeholder="🔍 Nilai..." /></th>
+  <th style="text-align: center;"><button type="button" class="btn-pto-col-clear" id="btnPtoClearColFilters" title="Bersihkan semua filter kolom">✕ Reset</button></th>
+  </tr>
+  <tr class="pto-col-filter-status-row hidden" id="ptoColFilterStatusRow">
+  <th colspan="15" style="text-align: center; padding: 6px 12px;"><span class="pto-col-filter-badge" id="ptoColFilterBadge">Menyaring 0 dari 0 baris</span></th>
+  </tr>
+
                     </thead>
                     <tbody id="ptoTableBody">
                       <tr>

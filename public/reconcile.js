@@ -182,6 +182,16 @@
     }
   }
 
+  window.switchReconcileMode = switchMode;
+  (function syncInitialModeFromHash() {
+    const raw = window.location.hash || '';
+    const q = raw.includes('?') ? raw.split('?')[1] : '';
+    const mode = (new URLSearchParams(q).get('mode') || '').trim().toLowerCase();
+    if (['single', 'multi', 'jfs'].includes(mode)) {
+      switchMode(mode);
+    }
+  })();
+
   // 2. Interactive Clickable KPI Cards Setup
   function setupKpiCardClicks() {
     const cards = [
@@ -291,6 +301,9 @@
         waktuBongkar: row.lastScan || '',
         gwMuat: row.origin || '-',
         gwBongkar: row.destination || '-',
+        pemindai: row.pemindai || '',
+        petugasMuat: row.petugasMuat || row.pemindai || '',
+        petugasBongkar: row.petugasBongkar || row.pemindai || '',
         reconciliationStatus: row.status,
         scanCount: row.scanCount,
       }));
@@ -1448,34 +1461,34 @@
       if (activeKpiFilter === 'missing') {
         const scanTimePart = item.waktuMuat ? item.waktuMuat.split(' ') : ['—', ''];
         dynamicCols = `
-          <td>
+          <td class="col-rec-meta col-rec-waktu" data-label="Muat">
             <div style="font-size: 0.8rem; font-weight: 600; color: #e2e8f0;">${scanTimePart[1] || scanTimePart[0]}</div>
             <div style="font-size: 0.72rem; color: #94a3b8;">${scanTimePart[1] ? scanTimePart[0] : ''}</div>
           </td>
-          <td>
+          <td class="col-rec-meta col-rec-gw" data-label="GW Muat">
             <div style="font-size: 0.82rem; color: #38bdf8; font-weight: 600;">${escapeHtml(item.gwMuat || item.origin || '—')}</div>
           </td>
-          <td>
+          <td class="col-rec-meta col-rec-petugas" data-label="Pemindai">
             <div style="font-size: 0.82rem; color: #f1f5f9; font-weight: 500;">${escapeHtml(item.petugasMuat || item.pemindai || '—')}</div>
           </td>
-          <td>
+          <td class="col-rec-meta col-rec-tugas" data-label="Tugas">
             <div style="font-size: 0.76rem; font-family: monospace; color: #94a3b8;">${escapeHtml(item.resiTugas || '—')}</div>
           </td>
         `;
       } else if (activeKpiFilter === 'matched') {
         const scanTimePart = item.waktuBongkar ? item.waktuBongkar.split(' ') : ['—', ''];
         dynamicCols = `
-          <td>
+          <td class="col-rec-meta col-rec-waktu" data-label="Bongkar">
             <div style="font-size: 0.8rem; font-weight: 600; color: #e2e8f0;">${scanTimePart[1] || scanTimePart[0]}</div>
             <div style="font-size: 0.72rem; color: #94a3b8;">${scanTimePart[1] ? scanTimePart[0] : ''}</div>
           </td>
-          <td>
+          <td class="col-rec-meta col-rec-gw" data-label="GW Bongkar">
             <div style="font-size: 0.82rem; color: #10b981; font-weight: 600;">${escapeHtml(item.gwBongkar || item.destination || '—')}</div>
           </td>
-          <td>
+          <td class="col-rec-meta col-rec-petugas" data-label="Petugas">
             <div style="font-size: 0.82rem; color: #f1f5f9; font-weight: 500;">${escapeHtml(item.petugasBongkar || item.pemindai || '—')}</div>
           </td>
-          <td>
+          <td class="col-rec-meta col-rec-tugas" data-label="Tugas">
             <div style="font-size: 0.76rem; font-family: monospace; color: #94a3b8;">${escapeHtml(item.resiTugas || '—')}</div>
           </td>
         `;
@@ -1485,26 +1498,26 @@
         const titleMuat = item.waktuMuat ? `Waktu Scan Asli: ${item.waktuMuat}${item.waktuUnggahMuat ? '\nWaktu Unggah: ' + item.waktuUnggahMuat : ''}` : '';
         const titleBongkar = item.waktuBongkar ? `Waktu Scan Asli: ${item.waktuBongkar}${item.waktuUnggahBongkar ? '\nWaktu Unggah: ' + item.waktuUnggahBongkar : ''}` : '';
         dynamicCols = `
-          <td title="${escapeHtml(titleMuat)}">
+          <td class="col-rec-meta col-rec-waktu" data-label="Muat" title="${escapeHtml(titleMuat)}">
             <div style="font-size: 0.8rem; font-weight: 600; color: #e2e8f0;">${muatPart[1] || muatPart[0]}</div>
             <div style="font-size: 0.72rem; color: #94a3b8;">${muatPart[1] ? muatPart[0] : ''}</div>
           </td>
-          <td title="${escapeHtml(titleBongkar)}">
+          <td class="col-rec-meta col-rec-waktu-bongkar" data-label="Bongkar" title="${escapeHtml(titleBongkar)}">
             <div style="font-size: 0.8rem; font-weight: 600; color: ${item.waktuBongkar ? '#10b981' : '#64748b'};">${bongkarPart[1] || bongkarPart[0]}</div>
             <div style="font-size: 0.72rem; color: #94a3b8;">${bongkarPart[1] ? bongkarPart[0] : ''}</div>
           </td>
-          <td>
+          <td class="col-rec-meta col-rec-gw" data-label="GW">
             <div style="font-size: 0.8rem; color: #cbd5e1;">${escapeHtml(item.gwMuat || item.gwBongkar || item.origin || '—')}</div>
           </td>
-          <td>
+          <td class="col-rec-meta col-rec-tugas" data-label="Tugas">
             <div style="font-size: 0.76rem; font-family: monospace; color: #94a3b8;">${escapeHtml(item.resiTugas || '—')}</div>
           </td>
         `;
       }
 
       tr.innerHTML = `
-        <td style="color: #94a3b8; font-size: 0.8rem; text-align: center;">${startIdx + index + 1}</td>
-        <td>
+        <td class="col-rec-no" data-label="No" style="color: #94a3b8; font-size: 0.8rem; text-align: center;">${startIdx + index + 1}</td>
+        <td class="col-rec-waybill" data-label="Waybill">
           <div class="reconcile-waybill-cell">
             <span class="reconcile-waybill-code">${escapeHtml(item.waybill)}</span>
             <button type="button" class="btn-copy-waybill" title="Copy nomor resi" data-waybill="${escapeHtml(item.waybill)}">
@@ -1516,23 +1529,23 @@
           </div>
           ${item.mainWaybill ? `<div style="font-size: 0.7rem; color: #f59e0b; margin-top: 2px;">${item.subKoliLabel ? `Koli ${escapeHtml(item.subKoliLabel)} • ` : ''}Utama: ${escapeHtml(item.mainWaybill)}</div>` : ''}
         </td>
-        <td>
+        <td class="col-rec-status" data-label="Status">
           ${isBelumBongkar
             ? `<span class="reconcile-status-badge status-missing"><span class="status-dot-pulse"></span>Belum Bongkar</span>`
             : `<span class="reconcile-status-badge status-matched"><span class="status-dot-pulse"></span>Sudah Bongkar</span>`
           }
         </td>
-        <td>
+        <td class="col-rec-barang" data-label="Nama Barang">
           <div class="reconcile-barang-name" title="${escapeHtml(item.namaBarang || 'Tanpa Keterangan')}">
             ${escapeHtml(item.namaBarang || '—')}
           </div>
           ${item.kemasan ? `<div class="reconcile-barang-sub">📦 Kemasan: ${escapeHtml(item.kemasan)}</div>` : ''}
         </td>
-        <td>
+        <td class="col-rec-berat" data-label="Berat / Koli">
           <div class="reconcile-weight-primary">${item.weight ? item.weight.toFixed(1) + ' kg' : '—'}</div>
           <div class="reconcile-weight-sub">${item.koli} Koli${estPerKoli ? ` (±${estPerKoli} kg/koli)` : ''}</div>
         </td>
-        <td>
+        <td class="col-rec-rute" data-label="Rute">
           <div class="reconcile-route-badge">
             <span>${escapeHtml(item.origin || '?')}</span>
             <span class="route-arrow">➔</span>

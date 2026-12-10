@@ -186,6 +186,7 @@ const viewPages = {
 
 const navLinks = {
   monitoring: document.getElementById('navMonitoring'),
+  reconcile: document.getElementById('navReconcile'),
   fifoReport: document.getElementById('navFifoReport'),
   advance: document.getElementById('navAdvance'),
   archive: document.getElementById('navArchive'),
@@ -316,6 +317,7 @@ function handleHashRoute() {
   const advanceSubTabs = ['reconcile', 'kendaraan', 'generator-feishu', 'jfs', 'pto', 'barcode', 'print-awb', 'wajib-kirim'];
   let target = baseRoute;
   let advanceSubTab = 'reconcile';
+  const reconcileModeParam = (urlParams.get('mode') || '').trim().toLowerCase();
   if (baseRoute === 'fifo-report' || baseRoute === 'fiforeport') {
     target = 'fifoReport';
   }
@@ -335,6 +337,7 @@ function handleHashRoute() {
 
   const routeConfig = {
     monitoring: { title: 'FIFO Dashboard', eyebrow: 'Monitoring System' },
+    reconcile: { title: 'Rekonsiliasi JFS Realtime', eyebrow: 'Live Muat - Bongkar & Deteksi Non-AWB' },
     fifoReport: { title: 'Laporan FIFO Spot', eyebrow: 'Matriks Loading Bay & TLC Tujuan Realtime JFS' },
     advance: { title: 'Advance Operations & Intelligence', eyebrow: 'Pusat Rekonsiliasi, Kendaraan, Feishu, JFS & PTO' },
     archive: { title: 'Arsip Waybill', eyebrow: 'Data Management' },
@@ -346,7 +349,8 @@ function handleHashRoute() {
   };
 
   const finalTarget = routeConfig[target] ? target : 'monitoring';
-  const meta = routeConfig[finalTarget];
+  const isStandaloneReconcile = finalTarget === 'advance' && baseRoute === 'reconcile';
+  const meta = isStandaloneReconcile ? routeConfig.reconcile : routeConfig[finalTarget];
 
   if (pageTitle) pageTitle.textContent = meta.title;
   if (pageEyebrow) pageEyebrow.textContent = meta.eyebrow;
@@ -364,7 +368,8 @@ function handleHashRoute() {
 
   Object.entries(navLinks).forEach(([key, link]) => {
     if (!link) return;
-    link.classList.toggle('active', key === finalTarget);
+    const isActive = isStandaloneReconcile ? key === 'reconcile' : key === finalTarget;
+    link.classList.toggle('active', isActive);
   });
 
   // Fetch data sesuai view yang aktif hanya jika user sudah login
@@ -375,12 +380,19 @@ function handleHashRoute() {
 
   if (finalTarget === 'advance') {
     const userRole = (authUser && authUser.role) ? authUser.role : (getCurrentUser().role || '');
-    if (userRole !== 'super_admin' && userRole !== 'admin') {
-      showAppAlert('Akses Ditolak: Menu Advance hanya dapat diakses oleh Admin dan GM.', true);
+    const isAdminOrGm = userRole === 'super_admin' || userRole === 'admin';
+    if (!isAdminOrGm && advanceSubTab !== 'reconcile') {
+      showAppAlert('Akses Ditolak: Fitur Advance ini hanya dapat diakses oleh Admin dan GM.', true);
       window.location.hash = '#/monitoring';
       return;
     }
+    if (viewPages.advance) {
+      viewPages.advance.classList.toggle('is-reconcile-only', !isAdminOrGm || isStandaloneReconcile);
+    }
     switchAdvanceTab(advanceSubTab, false);
+    if (advanceSubTab === 'reconcile' && ['single', 'multi', 'jfs'].includes(reconcileModeParam) && typeof window.switchReconcileMode === 'function') {
+      window.switchReconcileMode(reconcileModeParam);
+    }
   } else if (finalTarget === 'fifoReport') {
     const userRole = (authUser && authUser.role) ? authUser.role : (getCurrentUser().role || '');
     if (userRole !== 'super_admin' && userRole !== 'admin') {

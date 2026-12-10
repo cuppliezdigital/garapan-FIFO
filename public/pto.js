@@ -12,6 +12,25 @@ let ptoState = {
   isLoading: false
 };
 
+let ptoColFilters = {};
+
+// Kolom filter per kolom (Pencarian di setiap kolom tabel)
+const PTO_COL_FILTERS = {
+  awb: r => String(r.waybillId || ''),
+  platform: r => `${r.orderSourceName || 'Reguler'} ${r.customerOrderNo || r.customerOrderId || r.customerOrderCode || ''}`,
+  goods: r => `${r.goodsName || ''} ${r.goodsTypeName || ''}`,
+  weight: r => `${r.packageTotalWeight || ''} ${r.packageNumber || '1'} koli`,
+  senderCompany: r => r.senderCompanyName || r.customerName || '',
+  sender: r => `${r.senderName || ''} ${r.senderMobile || r.senderMobilePhone || ''} ${r.senderCityName || ''}`,
+  origin: r => `${r.pickNetworkName || ''} ${r.terminalDispatchCode || ''}`,
+  dest: r => `${r.dispatchNetworkCode || ''} ${r.receiverCityName || ''}`,
+  receiver: r => r.receiverName || '',
+  receiverCompany: r => r.receiverCompanyName || '',
+  receiverMobile: r => r.receiverMobile || r.receiverMobilePhone || '',
+  address: r => `${r.receiverDetailedAddress || ''} ${r.receiverCityName || ''} ${r.receiverProvinceName || ''} ${r.receiverAreaName || ''}`,
+  cod: r => String(r.goodsValue || r.codAmount || '')
+};
+
 // 1. Initialize PTO Module
 let ptoAutoLoaded = false;
 function initPtoModule() {
@@ -135,7 +154,7 @@ async function executePtoQuery(targetPage = 1) {
   if (tbody) {
     tbody.innerHTML = `
       <tr>
-        <td colspan="12" class="pto-empty-state">
+        <td colspan="15" class="pto-empty-state">
           <div class="pto-empty-content">
             <div class="pto-spinner"></div>
             <p style="font-weight: 700; color: #38bdf8; margin-top: 12px;">Menghubungkan ke Gateway JFS PTO...</p>
@@ -218,7 +237,7 @@ async function executePtoQuery(targetPage = 1) {
     if (tbody) {
       tbody.innerHTML = `
         <tr>
-          <td colspan="12" class="pto-empty-state">
+          <td colspan="15" class="pto-empty-state">
             <div class="pto-empty-content" style="color: #fb7185;">
               <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
@@ -262,10 +281,50 @@ function updatePtoKpis() {
   }
 }
 
+function getFilteredPtoRecords() {
+  const activeFilters = Object.entries(ptoColFilters)
+    .filter(([, value]) => String(value || '').trim());
+
+  if (activeFilters.length === 0) return ptoState.records;
+
+  return ptoState.records.filter(record => activeFilters.every(([col, value]) => {
+    const getter = PTO_COL_FILTERS[col];
+    if (!getter) return true;
+    return getter(record).toLowerCase().includes(String(value).trim().toLowerCase());
+  }));
+}
+
+function updatePtoColFilterStatus(total, visible) {
+  const row = document.getElementById('ptoColFilterStatusRow');
+  const badge = document.getElementById('ptoColFilterBadge');
+  const hasFilter = Object.values(ptoColFilters).some(value => String(value || '').trim());
+
+  if (!row || !badge) return;
+  if (!hasFilter) {
+    row.classList.add('hidden');
+    return;
+  }
+
+  row.classList.remove('hidden');
+  badge.textContent = `Menyaring ${visible} dari ${total} baris halaman ini`;
+}
+
+function clearPtoColFilters() {
+  ptoColFilters = {};
+  document.querySelectorAll('.pto-col-filter').forEach(input => {
+    input.value = '';
+  });
+  updatePtoColFilterStatus(ptoState.records.length, ptoState.records.length);
+  renderPtoTable();
+}
+
 // 5. Render PTO Data Table
 function renderPtoTable() {
   const tbody = document.getElementById('ptoTableBody');
   if (!tbody) return;
+
+  const filteredRecords = getFilteredPtoRecords();
+  updatePtoColFilterStatus(ptoState.records.length, filteredRecords.length);
 
   if (!ptoState.records || ptoState.records.length === 0) {
     const siteVal = (document.getElementById('ptoSiteCode')?.value || '').trim().toUpperCase();
@@ -274,7 +333,7 @@ function renderPtoTable() {
 
     tbody.innerHTML = `
       <tr>
-        <td colspan="12" class="pto-empty-state">
+        <td colspan="15" class="pto-empty-state">
           <div class="pto-empty-content" style="padding: 30px 20px;">
             <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="1.8" style="margin-bottom: 8px;">
               <circle cx="11" cy="11" r="8"/>
@@ -293,9 +352,23 @@ function renderPtoTable() {
     return;
   }
 
+  if (filteredRecords.length === 0) {
+    tbody.innerHTML = `
+      <tr>
+        <td colspan="15" class="pto-empty-state">
+          <div class="pto-empty-content" style="padding: 30px 20px;">
+            <p style="font-weight: 700; color: #cbd5e1; font-size: 1rem;">Tidak Ada Baris yang Cocok</p>
+            <span style="font-size: 0.84rem; color: #94a3b8;">Hapus atau ubah salah satu pencarian pada header kolom.</span>
+          </div>
+        </td>
+      </tr>
+    `;
+    return;
+  }
+
   const startIdx = (ptoState.current - 1) * ptoState.size;
 
-  tbody.innerHTML = ptoState.records.map((r, idx) => {
+  tbody.innerHTML = filteredRecords.map((r, idx) => {
     const rowNum = startIdx + idx + 1;
     const awb = r.waybillId || '-';
     const goods = r.goodsName || '-';
@@ -984,6 +1057,20 @@ function initPtoEventListeners() {
 
   initPtoImportHandler();
 
+  // Pencarian langsung per kolom tabel
+  document.querySelectorAll('.pto-col-filter').forEach(input => {
+    input.addEventListener('input', () => {
+      const col = input.dataset.col;
+      ptoColFilters[col] = input.value;
+      renderPtoTable();
+    });
+  });
+
+  const clearColFilters = document.getElementById('btnPtoClearColFilters');
+  if (clearColFilters) {
+    clearColFilters.addEventListener('click', clearPtoColFilters);
+  }
+
   // Preset Date Chips
   document.querySelectorAll('#ptoDatePresets .pto-chip').forEach(chip => {
     chip.addEventListener('click', () => {
@@ -1099,6 +1186,7 @@ function initPtoEventListeners() {
       if (size) size.value = '100';
       const search = document.getElementById('ptoWaybillSearch');
       if (search) search.value = '';
+      clearPtoColFilters();
       if (ptoSearchBadge) ptoSearchBadge.classList.add('hidden');
       document.querySelectorAll('#ptoDatePresets .pto-chip').forEach(c => c.classList.remove('active'));
       const chip30 = document.querySelector('#ptoDatePresets .pto-chip[data-days="30"]');

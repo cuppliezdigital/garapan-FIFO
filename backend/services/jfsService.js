@@ -485,8 +485,14 @@ async function fetchJfsBarscanForReconciliation(filters = {}) {
 
   const uniqueMap = new Map();
   for (const record of records) {
-    const waybill = String(record.billcode || record.billCode || record.waybill || record.waybillNo || record.bilNo || '').trim();
+    const waybill = String(
+      record.billNo || record.billcode || record.billCode || record.waybill || record.waybillNo || record.bilNo || record.subbillCode || ''
+    ).trim();
     if (!waybill) continue;
+    // Lewati scan segel mobil (bukan resi paket/AWB)
+    if (!record.subbillCode && record.carSealingLead && waybill === String(record.carSealingLead).trim()) {
+      continue;
+    }
     if (!uniqueMap.has(waybill)) uniqueMap.set(waybill, []);
     uniqueMap.get(waybill).push(record);
   }
@@ -524,12 +530,15 @@ async function fetchJfsBarscanForReconciliation(filters = {}) {
       scanTypes,
       firstScan: first.scanDate || first.operateScanTime || first.scanTime || '',
       lastScan: last.scanDate || last.operateScanTime || last.scanTime || '',
-      origin: first.outletName || first.sendSiteName || first.operateSiteName || first.scanSite || '',
-      destination: last.reachAddressName || last.destinationSiteName || last.nextSiteName || '',
-      transferCode: first.transferCode || first.loadTaskNo || first.resiTaskNo || transferCode,
-      namaBarang: stuck?.nama_barang || first.goodsName || first.goodsNameDesc || '-',
-      weight: stuck?.weight || first.weight || '0',
-      packageNumber: stuck?.package_number || first.packageNumber || first.koli || '1',
+      origin: first.inputDept || first.sendSite || first.outletName || first.sendSiteName || first.operateSiteName || first.scanSite || '',
+      destination: (hasUnload ? (last.inputDept || last.upOrNextStation) : (last.upOrNextStation || last.inputDept)) || last.reachAddressName || last.destinationSiteName || last.nextSiteName || '',
+      transferCode: first.transferCode || last.transferCode || first.loadTaskNo || first.resiTaskNo || transferCode,
+      namaBarang: stuck?.nama_barang || first.goodsName || last.goodsName || first.goodsNameDesc || '-',
+      weight: stuck?.weight || first.weight || last.weight || '0',
+      packageNumber: stuck?.package_number || first.piece || last.piece || first.packageNumber || first.koli || '1',
+      pemindai: last.scanEmp || first.scanEmp || '',
+      petugasMuat: first.scanEmp || '',
+      petugasBongkar: hasUnload ? (last.scanEmp || '') : '',
       raw: last,
     });
   }
