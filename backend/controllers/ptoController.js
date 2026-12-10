@@ -398,6 +398,8 @@ exports.queryOrders = async (req, res) => {
       waybillIds,
       goodsName,
       personName,
+      senderName,
+      receiverName,
       current = 1,
       size = 100,
       orderSourceName,
@@ -411,6 +413,8 @@ exports.queryOrders = async (req, res) => {
 
     const cleanGoods = (goodsName && String(goodsName).trim()) ? String(goodsName).trim() : '';
     const cleanPerson = (personName && String(personName).trim()) ? String(personName).trim() : '';
+    const cleanSender = (senderName && String(senderName).trim()) ? String(senderName).trim() : '';
+    const cleanReceiver = (receiverName && String(receiverName).trim()) ? String(receiverName).trim() : '';
 
     // Default dates if omitted: past 30 days to today
     const now = new Date();
@@ -444,6 +448,10 @@ exports.queryOrders = async (req, res) => {
     if (orderSourceName && String(orderSourceName).trim() && String(orderSourceName).toLowerCase() !== 'all') {
       payload.orderSourceName = String(orderSourceName).trim();
     }
+    if (cleanGoods) payload.goodsName = cleanGoods;
+    if (cleanSender) payload.senderName = cleanSender;
+    if (cleanReceiver) payload.receiverName = cleanReceiver;
+    if (cleanPerson) payload.personName = cleanPerson;
 
     // Parsing fleksibel: support multi-AWB paste, wildcard resi robek (2018*995, 2018...995), atau teks
     let rawTerms = [];
@@ -466,7 +474,7 @@ exports.queryOrders = async (req, res) => {
     }
 
     // Jika pencarian menggunakan nomor resi spesifik, nama barang, atau nama orang, luaskan rentang tanggal jika pakai default
-    const hasSpecificFilter = (rawTerms && rawTerms.length > 0) || cleanGoods || cleanPerson;
+    const hasSpecificFilter = (rawTerms && rawTerms.length > 0) || cleanGoods || cleanPerson || cleanSender || cleanReceiver;
     if (hasSpecificFilter && (!startDate || startDate === defaultStart.slice(0, 10))) {
       const past180 = new Date(now.getTime() - 180 * 24 * 60 * 60 * 1000);
       payload.startDate = past180.toISOString().slice(0, 10) + ' 00:00:00';
@@ -519,6 +527,14 @@ exports.queryOrders = async (req, res) => {
         ptoWhereClauses.push('(penerima LIKE ? OR pengirim LIKE ? OR perusahaan_penerima_paket LIKE ? OR perusahaan_pengirim LIKE ?)');
         ptoQueryParams.push(`%${cleanPerson}%`, `%${cleanPerson}%`, `%${cleanPerson}%`, `%${cleanPerson}%`);
       }
+      if (cleanSender) {
+        ptoWhereClauses.push('(pengirim LIKE ? OR perusahaan_pengirim LIKE ?)');
+        ptoQueryParams.push(`%${cleanSender}%`, `%${cleanSender}%`);
+      }
+      if (cleanReceiver) {
+        ptoWhereClauses.push('(penerima LIKE ? OR perusahaan_penerima_paket LIKE ?)');
+        ptoQueryParams.push(`%${cleanReceiver}%`, `%${cleanReceiver}%`);
+      }
 
       // 4. Filter Sumber Platform jika dipilih spesifik
       if (orderSourceName && String(orderSourceName).trim() && String(orderSourceName).toLowerCase() !== 'all') {
@@ -552,7 +568,7 @@ exports.queryOrders = async (req, res) => {
           querySuccessful = true;
 
           // Cek apakah ada data di DB yang masih mengandung bintang (*) -> unmask jika resi spesifik
-          const isWildcardOrGeneral = (rawTerms && rawTerms.some(t => /[*%]|\.{2,}/.test(t) || !/^\d{8,16}$/.test(t))) || cleanGoods || cleanPerson;
+          const isWildcardOrGeneral = (rawTerms && rawTerms.some(t => /[*%]|\.{2,}/.test(t) || !/^\d{8,16}$/.test(t))) || cleanGoods || cleanPerson || cleanSender || cleanReceiver;
           if (!isWildcardOrGeneral && payload.waybillIds && payload.waybillIds.length > 0) {
             const hasMasked = ptoRows.some(r => (r.penerima && r.penerima.includes('*')) || (r.pengirim && r.pengirim.includes('*')));
             const isMissingSome = ptoRows.length < payload.waybillIds.length;
@@ -777,6 +793,14 @@ exports.queryOrders = async (req, res) => {
           whereClauses.push('client_name LIKE ?');
           queryParams.push(`%${cleanPerson}%`);
         }
+        if (cleanSender) {
+          whereClauses.push('client_name LIKE ?');
+          queryParams.push(`%${cleanSender}%`);
+        }
+        if (cleanReceiver) {
+          whereClauses.push('client_name LIKE ?');
+          queryParams.push(`%${cleanReceiver}%`);
+        }
 
         const whereSql = whereClauses.length > 0 ? `WHERE ${whereClauses.join(' AND ')}` : '';
 
@@ -864,6 +888,36 @@ exports.queryOrders = async (req, res) => {
             }
           } catch (e) {}
         });
+      }
+    }
+
+    // Defensive post-filter after JFS detail unmasking. This also makes the
+    // search work for sender, receiver, or product when Waybill is empty.
+    if (cleanGoods || cleanSender || cleanReceiver) {
+      const normalizedGoods = cleanGoods.toLowerCase();
+      const normalizedSender = cleanSender.toLowerCase();
+      const normalizedReceiver = cleanReceiver.toLowerCase();
+
+      records = records.filter(record => {
+        if (!record) return false;
+        if (cleanGoods) {
+          const goods = `${record.goodsName || ''} ${record.goodsTypeName || ''}`.toLowerCase();
+          if (!goods.includes(normalizedGoods)) return false;
+        }
+        if (cleanSender) {
+          const sender = `${record.senderName || ''} ${record.senderCompanyName || record.customerName || ''}`.toLowerCase();
+          if (!sender.includes(normalizedSender)) return false;
+        }
+        if (cleanReceiver) {
+          const receiver = `${record.receiverName || ''} ${record.receiverCompanyName || ''}`.toLowerCase();
+          if (!receiver.includes(normalizedReceiver)) return false;
+        }
+        return true;
+      });
+
+      const hasOfficialDatabaseRecord = records.some(record => record._isPtoOfficial);
+      if (!hasOfficialDatabaseRecord) {
+        total = records.length;
       }
     }
 

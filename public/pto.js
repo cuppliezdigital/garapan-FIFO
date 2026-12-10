@@ -199,7 +199,8 @@ async function executePtoQuery(targetPage = 1) {
     const siteVal = document.getElementById('ptoSiteCode')?.value.trim();
     const sourceVal = document.getElementById('ptoOrderSource')?.value;
     const goodsVal = document.getElementById('ptoGoodsName')?.value.trim();
-    const personVal = document.getElementById('ptoPersonName')?.value.trim();
+    const senderVal = document.getElementById('ptoSenderName')?.value.trim();
+    const receiverVal = document.getElementById('ptoReceiverName')?.value.trim();
     const sizeVal = parseInt(document.getElementById('ptoPageSize')?.value, 10) || 100;
     const searchVal = document.getElementById('ptoWaybillSearch')?.value.trim();
 
@@ -218,9 +219,11 @@ async function executePtoQuery(targetPage = 1) {
     if (goodsVal) {
       payload.goodsName = goodsVal;
     }
-    if (personVal) {
-      payload.personName = personVal;
-    }
+    if (senderVal) payload.senderName = senderVal;
+    if (receiverVal) payload.receiverName = receiverVal;
+    if (senderVal && receiverVal) payload.personName = `${senderVal} ${receiverVal}`;
+    else if (senderVal) payload.personName = senderVal;
+    else if (receiverVal) payload.personName = receiverVal;
     if (searchVal) {
       payload.waybillIds = searchVal;
     }
@@ -1206,8 +1209,10 @@ function initPtoEventListeners() {
       if (src) src.value = 'all';
       const goods = document.getElementById('ptoGoodsName');
       if (goods) goods.value = '';
-      const person = document.getElementById('ptoPersonName');
-      if (person) person.value = '';
+      const sender = document.getElementById('ptoSenderName');
+      if (sender) sender.value = '';
+      const receiver = document.getElementById('ptoReceiverName');
+      if (receiver) receiver.value = '';
       const size = document.getElementById('ptoPageSize');
       if (size) size.value = '100';
       const search = document.getElementById('ptoWaybillSearch');

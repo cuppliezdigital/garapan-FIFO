@@ -13976,6 +13976,10 @@ thead th input[type="checkbox"]:active {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
+.pto-filter-grid-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
 .pto-waybill-block {
   grid-column: 1 / -1;
 }
@@ -14056,6 +14060,10 @@ thead th input[type="checkbox"]:active {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
+  .pto-filter-grid-3 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
   .pto-waybill-block {
     grid-column: auto;
   }
@@ -14072,7 +14080,8 @@ thead th input[type="checkbox"]:active {
   }
 
   .pto-filter-grid,
-  .pto-filter-grid-2 {
+  .pto-filter-grid-2,
+  .pto-filter-grid-3 {
     grid-template-columns: 1fr;
   }
 
