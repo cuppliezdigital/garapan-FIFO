@@ -380,14 +380,8 @@ function handleHashRoute() {
 
   if (finalTarget === 'advance') {
     const userRole = (authUser && authUser.role) ? authUser.role : (getCurrentUser().role || '');
-    const isAdminOrGm = userRole === 'super_admin' || userRole === 'admin';
-    if (!isAdminOrGm && advanceSubTab !== 'reconcile') {
-      showAppAlert('Akses Ditolak: Fitur Advance ini hanya dapat diakses oleh Admin dan GM.', true);
-      window.location.hash = '#/monitoring';
-      return;
-    }
     if (viewPages.advance) {
-      viewPages.advance.classList.toggle('is-reconcile-only', !isAdminOrGm || isStandaloneReconcile);
+      viewPages.advance.classList.toggle('is-reconcile-only', false);
     }
     switchAdvanceTab(advanceSubTab, false);
     if (advanceSubTab === 'reconcile' && ['single', 'multi', 'jfs'].includes(reconcileModeParam) && typeof window.switchReconcileMode === 'function') {
@@ -547,7 +541,7 @@ function applyUIPermissions() {
   const hasAdminPermission = role === 'super_admin' || role === 'admin' || adminPermissions.some((key) => hasPermission(key));
 
   toggle(navLinks.fifoReport, role === 'super_admin' || role === 'admin');
-  toggle(navLinks.advance, role === 'super_admin' || role === 'admin');
+  toggle(navLinks.advance, true);
   toggle(navLinks.users, canManageUsers);
   toggle(navLinks.history, canViewHistory);
   toggle(navLinks.permissions, canAccessConfig || canCreateUser);

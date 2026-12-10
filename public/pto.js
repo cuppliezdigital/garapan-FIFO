@@ -189,6 +189,10 @@ async function executePtoQuery(targetPage = 1) {
         </td>
       </tr>
     `;
+    const mobileList = document.getElementById('ptoMobileList');
+    if (mobileList) {
+      mobileList.innerHTML = '<div class="pto-mobile-empty">Memuat data PTO...</div>';
+    }
   }
 
   const startTime = performance.now();
@@ -347,6 +351,73 @@ function clearPtoColFilters() {
   renderPtoTable();
 }
 
+function renderPtoMobileCards(records) {
+  const mobileList = document.getElementById('ptoMobileList');
+  if (!mobileList) return;
+
+  if (!records || records.length === 0) {
+    mobileList.innerHTML = `
+      <div class="pto-mobile-empty">Tidak ada order yang cocok dengan filter.</div>
+    `;
+    return;
+  }
+
+  mobileList.innerHTML = records.map((record, idx) => {
+    const awb = record.waybillId || '-';
+    const goods = record.goodsName || '-';
+    const sender = record.senderName || record.senderCompanyName || record.customerName || '-';
+    const receiver = record.receiverName || '-';
+    const origin = record.pickNetworkName || '-';
+    const destination = record.dispatchNetworkCode || record.receiverCityName || '-';
+    const weight = record.packageTotalWeight ? `${parseFloat(record.packageTotalWeight).toFixed(2)} kg` : '-';
+    const cod = parsePtoCodAmount(record);
+    const codText = cod > 0 ? `Rp ${formatPtoNumber(cod)}` : 'Rp 0';
+
+    return `
+      <article class="pto-mobile-card">
+        <div class="pto-mobile-card-head">
+          <div>
+            <span class="pto-mobile-label">NOMOR AWB</span>
+            <strong class="pto-mobile-awb">${escPtoHtml(awb)}</strong>
+          </div>
+          <button type="button" class="btn-pto-view-detail" onclick="openPtoOrderDetail('${escPtoHtml(record.id)}', null)">Detail</button>
+        </div>
+        <div class="pto-mobile-card-body">
+          <div class="pto-mobile-item pto-mobile-item-full">
+            <span class="pto-mobile-label">BARANG</span>
+            <strong>${escPtoHtml(goods)}</strong>
+          </div>
+          <div class="pto-mobile-item">
+            <span class="pto-mobile-label">PENGIRIM</span>
+            <span>${escPtoHtml(sender)}</span>
+          </div>
+          <div class="pto-mobile-item">
+            <span class="pto-mobile-label">PENERIMA</span>
+            <span>${escPtoHtml(receiver)}</span>
+          </div>
+          <div class="pto-mobile-item">
+            <span class="pto-mobile-label">ASAL</span>
+            <span>${escPtoHtml(origin)}</span>
+          </div>
+          <div class="pto-mobile-item">
+            <span class="pto-mobile-label">TUJUAN</span>
+            <span>${escPtoHtml(destination)}</span>
+          </div>
+          <div class="pto-mobile-item">
+            <span class="pto-mobile-label">BERAT</span>
+            <span>${escPtoHtml(weight)}</span>
+          </div>
+          <div class="pto-mobile-item">
+            <span class="pto-mobile-label">COD</span>
+            <strong class="text-amber">${escPtoHtml(codText)}</strong>
+          </div>
+        </div>
+      </article>
+    `;
+  }).join('');
+  renderPtoMobileCards(filteredRecords);
+}
+
 // 5. Render PTO Data Table
 function renderPtoTable() {
   const tbody = document.getElementById('ptoTableBody');
@@ -378,6 +449,7 @@ function renderPtoTable() {
         </td>
       </tr>
     `;
+    renderPtoMobileCards([]);
     return;
   }
 
@@ -392,6 +464,7 @@ function renderPtoTable() {
         </td>
       </tr>
     `;
+    renderPtoMobileCards([]);
     return;
   }
 
