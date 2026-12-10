@@ -415,7 +415,6 @@ function renderPtoMobileCards(records) {
       </article>
     `;
   }).join('');
-  renderPtoMobileCards(filteredRecords);
 }
 
 // 5. Render PTO Data Table
@@ -566,6 +565,7 @@ function renderPtoTable() {
       </tr>
     `;
   }).join('');
+  renderPtoMobileCards(filteredRecords);
 }
 
 // 6. Render Pagination Controls

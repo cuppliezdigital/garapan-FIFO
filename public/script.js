@@ -204,6 +204,15 @@ function switchAdvanceTab(tabName, updateUrl = true) {
   const tab = validTabs.includes(tabName) ? tabName : 'reconcile';
   currentAdvanceTab = tab;
 
+  const role = (authUser && authUser.role) ? authUser.role : '';
+  const isAdminOrGm = role === 'super_admin' || role === 'admin' || role === 'admin-gm' || role === 'gm';
+  if (!isAdminOrGm) {
+    document.querySelectorAll('.advance-tab-btn').forEach(btn => {
+      const allowed = ['reconcile', 'pto'].includes(btn.getAttribute('data-advance-tab'));
+      btn.classList.toggle('hidden', !allowed);
+    });
+  }
+
   // Update button active state
   document.querySelectorAll('.advance-tab-btn').forEach(btn => {
     btn.classList.toggle('active', btn.getAttribute('data-advance-tab') === tab);
@@ -380,6 +389,10 @@ function handleHashRoute() {
 
   if (finalTarget === 'advance') {
     const userRole = (authUser && authUser.role) ? authUser.role : (getCurrentUser().role || '');
+    const isAdminOrGm = userRole === 'super_admin' || userRole === 'admin' || userRole === 'admin-gm' || userRole === 'gm';
+    if (!isAdminOrGm && advanceSubTab !== 'reconcile' && advanceSubTab !== 'pto') {
+      advanceSubTab = 'pto';
+    }
     if (viewPages.advance) {
       viewPages.advance.classList.toggle('is-reconcile-only', false);
     }
