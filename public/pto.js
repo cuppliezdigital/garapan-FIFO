@@ -14,6 +14,32 @@ let ptoState = {
 
 let ptoColFilters = {};
 
+function parsePtoCodAmount(record) {
+  if (!record) return 0;
+  const candidates = [
+    record.codMoney,
+    record.codAmount,
+    record.codPaymentAmount,
+    record.paymentAmount,
+    record.jumlahPembayaranCod,
+    record.goodsValue
+  ];
+
+  for (const candidate of candidates) {
+    if (candidate === null || candidate === undefined || candidate === '') continue;
+    let normalized = String(candidate).trim().replace(/[^0-9,.]/g, '');
+    if (!normalized) continue;
+    if (normalized.includes(',')) {
+      normalized = normalized.replace(/\./g, '').replace(',', '.');
+    } else if ((normalized.match(/\./g) || []).length > 1) {
+      normalized = normalized.replace(/\./g, '');
+    }
+    const amount = Number(normalized);
+    if (Number.isFinite(amount) && amount >= 0) return amount;
+  }
+  return 0;
+}
+
 // Kolom filter per kolom (Pencarian di setiap kolom tabel)
 const PTO_COL_FILTERS = {
   awb: r => String(r.waybillId || ''),
@@ -28,7 +54,7 @@ const PTO_COL_FILTERS = {
   receiverCompany: r => r.receiverCompanyName || '',
   receiverMobile: r => r.receiverMobile || r.receiverMobilePhone || '',
   address: r => `${r.receiverDetailedAddress || ''} ${r.receiverCityName || ''} ${r.receiverProvinceName || ''} ${r.receiverAreaName || ''}`,
-  cod: r => String(r.goodsValue || r.codAmount || '')
+  cod: r => String(parsePtoCodAmount(r))
 };
 
 // 1. Initialize PTO Module
@@ -389,7 +415,7 @@ function renderPtoTable() {
     const receiverCompany = r.receiverCompanyName || '-';
     const receiverMobile = r.receiverMobile || r.receiverMobilePhone || '-';
     const receiverAddress = r.receiverDetailedAddress || '-';
-    const codVal = parseFloat(r.goodsValue || r.codAmount || 0);
+    const codVal = parsePtoCodAmount(r);
     const codFormatted = codVal > 0 ? `Rp ${formatPtoNumber(codVal)}` : 'Rp 0';
     const inputTime = r.inputTime ? r.inputTime.replace('T', ' ').slice(0, 16) : '-';
 
@@ -575,7 +601,7 @@ function renderPtoDetailContent(d) {
   const body = document.getElementById('ptoDetailModalBody');
   if (!body) return;
 
-  const codVal = parseFloat(d.goodsValue || d.codAmount || 0);
+  const codVal = parsePtoCodAmount(d);
   const codFormatted = codVal > 0 ? `Rp ${formatPtoNumber(codVal)}` : 'Rp 0 (Non-COD)';
 
   body.innerHTML = `
@@ -735,7 +761,7 @@ function copyPtoSingleDetail() {
   const d = ptoState.selectedRecord;
   if (!d) return;
 
-  const codVal = parseFloat(d.goodsValue || d.codAmount || 0);
+  const codVal = parsePtoCodAmount(d);
   const codFormatted = codVal > 0 ? `Rp ${formatPtoNumber(codVal)}` : 'Rp 0 (Non-COD)';
 
   const text = `📦 DETAIL ORDER RESI JFS (PTO)
@@ -793,7 +819,7 @@ function exportPtoToExcel() {
   const csvRows = [headers.join('\t')];
 
   ptoState.records.forEach((r) => {
-    const codVal = parseFloat(r.goodsValue || r.codAmount || 0);
+    const codVal = parsePtoCodAmount(r);
     const row = [
       r.waybillId || '',
       (r.goodsName || '').replace(/[\t\n\r]/g, ' '),

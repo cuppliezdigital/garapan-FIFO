@@ -129,6 +129,8 @@ function mapPtoDbRowToRecord(r) {
     receiverStreetName: r.jalan_penerima_paket || '',
     receiverDetailedAddress: r.alamat_lengkap_penerima || '-',
     receiverPostcode: r.kode_pos_penerima || '',
+    codMoney: String(r.jumlah_pembayaran_cod != null ? r.jumlah_pembayaran_cod : '0.00'),
+    codAmount: String(r.jumlah_pembayaran_cod != null ? r.jumlah_pembayaran_cod : '0.00'),
     goodsValue: String(r.jumlah_pembayaran_cod != null ? r.jumlah_pembayaran_cod : '0.00'),
     sourceNetworkCode: r.gateway_asal || '-',
     destGateway: r.gateway_tujuan || '-',
@@ -231,7 +233,12 @@ function applyDetailToRecord(record, detail) {
   if (detail.packageNumber && (!record.packageNumber || record.packageNumber === '1')) {
     record.packageNumber = detail.packageNumber;
   }
-  if (detail.goodsValue || detail.codAmount) record.goodsValue = detail.goodsValue || detail.codAmount;
+  const codAmount = detail.codMoney ?? detail.codAmount ?? detail.codPaymentAmount ?? detail.paymentAmount ?? detail.goodsValue;
+  if (codAmount !== null && codAmount !== undefined) {
+    record.codMoney = String(codAmount);
+    record.codAmount = String(codAmount);
+    record.goodsValue = String(codAmount);
+  }
   if (detail.terminalDispatchCode && !record.terminalDispatchCode) record.terminalDispatchCode = detail.terminalDispatchCode;
   if (detail.dispatchNetworkCode && !record.dispatchNetworkCode) record.dispatchNetworkCode = detail.dispatchNetworkCode;
   if (detail.dispatchNetworkName && !record.dispatchNetworkName) record.dispatchNetworkName = detail.dispatchNetworkName;
@@ -275,6 +282,7 @@ async function autoPersistOrderDetail(detailData) {
         penerima = VALUES(penerima),
         nomor_handphone_penerima = VALUES(nomor_handphone_penerima),
         alamat_lengkap_penerima = VALUES(alamat_lengkap_penerima),
+        jumlah_pembayaran_cod = VALUES(jumlah_pembayaran_cod),
         jenis_barang = VALUES(jenis_barang),
         berat_pickup = VALUES(berat_pickup),
         waktu_input_pesanan = VALUES(waktu_input_pesanan)
@@ -303,7 +311,7 @@ async function autoPersistOrderDetail(detailData) {
       detailData.receiverAreaName || '',
       detailData.receiverDetailedAddress || '',
       detailData.receiverPostalCode || '',
-      parseFloat(detailData.codMoney || detailData.goodsValue || 0) || 0,
+      parseFloat(detailData.codMoney ?? detailData.codAmount ?? detailData.codPaymentAmount ?? detailData.paymentAmount ?? detailData.goodsValue ?? 0) || 0,
       detailData.goodsTypeName || '',
       parseInt(detailData.packageNumber || 1, 10) || 1,
       parseFloat(detailData.packageTotalWeight || 0) || 0,
@@ -1063,7 +1071,16 @@ exports.importOrders = async (req, res) => {
       const jalanPenerimaPaket = r.jalan_penerima_paket || r['jalan penerima paket'] || '';
       const alamatLengkapPenerima = r.alamat_lengkap_penerima || r.receiverDetailedAddress || r['Alamat Lengkap Penerima'] || '';
       const kodePosPenerima = r.kode_pos_penerima || r.receiverPostcode || r['Kode Pos Penerima'] || '';
-      const jumlahPembayaranCod = parseFloat(String(r.jumlah_pembayaran_cod || r.goodsValue || r['jumlah pembayaran COD'] || 0).replace(/,/g, '')) || 0;
+      const jumlahPembayaranCod = parseFloat(String(
+        r.jumlah_pembayaran_cod ??
+        r.codMoney ??
+        r.codAmount ??
+        r.codPaymentAmount ??
+        r.paymentAmount ??
+        r.goodsValue ??
+        r['jumlah pembayaran COD'] ??
+        0
+      ).replace(/,/g, '')) || 0;
       const jenisBarang = r.jenis_barang || r.goodsTypeName || r['Jenis Barang'] || '';
       const jumlahKoli = parseInt(r.jumlah_koli || r.packageNumber || r['Jumlah Koli'] || 1, 10) || 1;
       const beratPickup = parseFloat(String(r.berat_pickup || r.packageTotalWeight || r['Berat Pick-up'] || 0).replace(/,/g, '')) || 0;
@@ -1206,6 +1223,7 @@ async function syncPtoOrdersAutomatically(triggerType = 'auto') {
             nama_outlet_delivery = VALUES(nama_outlet_delivery),
             penerima = VALUES(penerima),
             alamat_lengkap_penerima = VALUES(alamat_lengkap_penerima),
+            jumlah_pembayaran_cod = VALUES(jumlah_pembayaran_cod),
             berat_pickup = VALUES(berat_pickup),
             waktu_input_pesanan = VALUES(waktu_input_pesanan)
         `, [
@@ -1233,7 +1251,7 @@ async function syncPtoOrdersAutomatically(triggerType = 'auto') {
           r.receiverAreaName || '',
           r.receiverDetailedAddress || '',
           r.receiverPostalCode || '',
-          parseFloat(r.codMoney || r.goodsValue || 0) || 0,
+          parseFloat(r.codMoney ?? r.codAmount ?? r.codPaymentAmount ?? r.paymentAmount ?? r.goodsValue ?? 0) || 0,
           r.goodsTypeName || '',
           parseInt(r.packageNumber || 1, 10) || 1,
           parseFloat(r.packageTotalWeight || 0) || 0,
