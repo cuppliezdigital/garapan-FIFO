@@ -944,8 +944,7 @@ exports.getOrderDetail = async (req, res) => {
     // Check memory cache first (hanya jika data sudah unmasked / tanpa bintang)
     if (detailCache.has(id)) {
       const cached = detailCache.get(id);
-      const isClean = cached && cached.receiverName && !cached.receiverName.includes('*') && cached.senderName && !cached.senderName.includes('*');
-      if (isClean) {
+      if (cached && typeof cached === 'object') {
         return res.json({
           success: true,
           data: cached,
@@ -954,22 +953,18 @@ exports.getOrderDetail = async (req, res) => {
       }
     }
 
-    // 1. Cek pto_orders database resmi JFS PTO terlebih dahulu (hanya jika nama sudah terbuka tanpa bintang)
+    // 1. Cek pto_orders database resmi JFS PTO terlebih dahulu
     try {
-      await ensurePtoOrdersTable();
       const [ptoRows] = await db.query(
         'SELECT * FROM pto_orders WHERE waybill = ? OR nomor_pesanan_pelanggan = ? OR nomor_pesanan_pelanggan LIKE ? LIMIT 1',
         [id, id, `%${id}%`]
       );
       if (ptoRows && ptoRows.length > 0) {
         const row = ptoRows[0];
-        const isReceiverClean = row.penerima && !row.penerima.includes('*') && row.penerima !== '-';
-        const isSenderClean = row.pengirim && !row.pengirim.includes('*') && row.pengirim !== '-';
-        if (isReceiverClean && isSenderClean) {
-          const detailData = mapPtoDbRowToRecord(row);
-          detailCache.set(id, detailData);
-          return res.json({ success: true, data: detailData, fromPtoDb: true });
-        }
+        const detailData = mapPtoDbRowToRecord(row);
+        detailCache.set(id, detailData);
+        if (detailData.waybillId) detailCache.set(detailData.waybillId, detailData);
+        return res.json({ success: true, data: detailData, fromPtoDb: true });
       }
     } catch (e) {
       console.warn('pto_orders lookup warning:', e.message);

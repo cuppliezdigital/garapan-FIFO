@@ -646,15 +646,10 @@ window.openPtoOrderDetail = async function(id, recordIdx) {
   if (title) title.textContent = rowData.waybillId || id || 'Detail Order';
   if (subtitle) subtitle.textContent = `Sumber: ${rowData.orderSourceName || 'JFS'} • ID: ${id}`;
 
-  body.innerHTML = `
-    <div style="text-align: center; padding: 30px; color: #38bdf8;">
-      <div class="pto-spinner"></div>
-      <p style="margin-top: 10px; font-weight: 600;">Memuat detail lengkap dan membuka sensor JFS...</p>
-    </div>
-  `;
-
   modal.classList.remove('hidden');
   modal.setAttribute('aria-hidden', 'false');
+  ptoState.selectedRecord = rowData;
+  renderPtoDetailContent(rowData);
 
   try {
     const token = getToken();
