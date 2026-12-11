@@ -640,8 +640,15 @@ window.openPtoOrderDetail = async function(id, recordIdx) {
   const subtitle = document.getElementById('ptoDetailModalSubtitle');
   if (!modal || !body) return;
 
-  // Fallback to table row record if available
-  const rowData = (recordIdx !== null && ptoState.records[recordIdx]) ? ptoState.records[recordIdx] : {};
+  // Fallback to table/mobile row record if available
+  let rowData = (recordIdx !== null && ptoState.records[recordIdx])
+    ? ptoState.records[recordIdx]
+    : ptoState.records.find(record =>
+        record.id === id ||
+        record.waybillId === id ||
+        record.customerOrderNo === id ||
+        record.customerOrderId === id
+      ) || {};
 
   if (title) title.textContent = rowData.waybillId || id || 'Detail Order';
   if (subtitle) subtitle.textContent = `Sumber: ${rowData.orderSourceName || 'JFS'} • ID: ${id}`;
