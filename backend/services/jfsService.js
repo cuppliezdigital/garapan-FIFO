@@ -445,6 +445,14 @@ async function fetchJfsBarscanForReconciliation(filters = {}) {
   const waybillNo = String(filters.waybillNo || '').trim();
   const size = Math.min(1000, Math.max(20, parseInt(filters.size, 10) || 500));
 
+  const cacheKey = JSON.stringify({ beginDate, endDate, scanSite, transferCode, waybillNo, size });
+  const reconcileCache = global.__jfsReconcileCache || new Map();
+  global.__jfsReconcileCache = reconcileCache;
+  const cached = reconcileCache.get(cacheKey);
+  if (cached && Date.now() - cached.createdAt < 30000) {
+    return cached.result;
+  }
+
   const basePayload = {
     beginDate,
     endDate,
@@ -463,16 +471,18 @@ async function fetchJfsBarscanForReconciliation(filters = {}) {
 
   let total = 0;
   const records = [];
-  try {
-    const countPayload = { ...basePayload, current: 1, size: 10 };
-    const countResult = await requestJfsApi(cfg.authtoken, countPayload, 'realtime_barscan_query', 'scanQueryConstantlyNew|businessIndicatorIndex');
-    total = Number(countResult?.data?.total || 0);
-  } catch (err) {
-    console.warn('[JFS Reconciliation] Count gagal, memakai fallback pagination:', err.message);
+  if (!waybillNo && !transferCode) {
+    try {
+      const countPayload = { ...basePayload, current: 1, size: 10 };
+      const countResult = await requestJfsApi(cfg.authtoken, countPayload, 'realtime_barscan_query', 'scanQueryConstantlyNew|businessIndicatorIndex');
+      total = Number(countResult?.data?.total || 0);
+    } catch (err) {
+      console.warn('[JFS Reconciliation] Count gagal, memakai fallback pagination:', err.message);
+    }
   }
 
   const calculatedPages = total > 0 ? Math.ceil(total / size) : 50;
-  const totalPages = waybillNo || transferCode ? calculatedPages : Math.min(calculatedPages, 6);
+  const totalPages = waybillNo || transferCode ? 1 : Math.min(calculatedPages, 6);
 
   for (let startPage = 1; startPage <= totalPages; startPage += 4) {
     const pageNumbers = [];
@@ -515,13 +525,23 @@ async function fetchJfsBarscanForReconciliation(filters = {}) {
   }
 
   let stuckMap = new Map();
-  try {
-    const [stuckRows] = await db.query(
-      'SELECT waybill, nama_barang, weight, package_number, outlet_asal, outlet, tlc, stuck, status FROM monitoring_stuck'
-    );
-    stuckMap = new Map(stuckRows.map((row) => [String(row.waybill || '').trim(), row]));
-  } catch (err) {
-    console.warn('[JFS Reconciliation] Tabel monitoring_stuck belum tersedia:', err.message);
+  if (!waybillNo && !transferCode) {
+    try {
+      const waybillList = Array.from(uniqueMap.keys());
+      if (waybillList.length > 0) {
+        const placeholders = waybillList.map(() => '?').join(', ');
+        const [stuckRows] = await db.query(
+          `SELECT waybill, nama_barang, weight, package_number, outlet_asal, outlet, tlc, stuck, status
+           FROM monitoring_stuck
+           WHERE waybill IN (${placeholders})
+           LIMIT ?`,
+          [...waybillList, waybillList.length]
+        );
+        stuckMap = new Map(stuckRows.map((row) => [String(row.waybill || '').trim(), row]));
+      }
+    } catch (err) {
+      console.warn('[JFS Reconciliation] Tabel monitoring_stuck belum tersedia:', err.message);
+    }
   }
 
   const reconciliation = [];
@@ -570,13 +590,19 @@ async function fetchJfsBarscanForReconciliation(filters = {}) {
     return result;
   }, { total: 0, matched: 0, jfsOnly: 0, unloaded: 0, notUnloaded: 0 });
 
-  return {
+  const result = {
     success: true,
     filters: { beginDate, endDate, scanSite, transferCode, waybillNo },
     totalFetched: records.length,
     summary,
     records: reconciliation,
   };
+  reconcileCache.set(cacheKey, { createdAt: Date.now(), result });
+  if (reconcileCache.size > 100) {
+    const oldestKey = reconcileCache.keys().next().value;
+    reconcileCache.delete(oldestKey);
+  }
+  return result;
 }
 
 async function syncJfsWaybillsToMonitoring(rows, actor = null) {
