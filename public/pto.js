@@ -233,14 +233,22 @@ async function executePtoQuery(targetPage = 1) {
     }
 
     const token = getToken();
-    const res = await fetch('/api/pto/query', {
+    const requestController = new AbortController();
+    const requestTimeout = setTimeout(() => requestController.abort(), 25000);
+    let res;
+    try {
+      res = await fetch('/api/pto/query', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
         ...(token ? { Authorization: `Bearer ${token}` } : {})
       },
-      body: JSON.stringify(payload)
-    });
+      body: JSON.stringify(payload),
+      signal: requestController.signal
+      });
+    } finally {
+      clearTimeout(requestTimeout);
+    }
 
     const elapsed = (performance.now() - startTime) / 1000;
     const respTimeEl = document.getElementById('ptoKpiResponseTime');

@@ -221,8 +221,8 @@ function requestJfsApi(token, payload, sqlCode = 'realtime_inv_man_dtl', customR
       reject(new Error(`Koneksi ke server JFS gagal: ${err.message}`));
     });
 
-    req.setTimeout(30000, () => {
-      req.destroy(new Error('Request ke server JFS timeout (30 detik)'));
+    req.setTimeout(15000, () => {
+      req.destroy(new Error('Request ke server JFS timeout (15 detik)'));
     });
 
     req.write(postData);
@@ -471,16 +471,33 @@ async function fetchJfsBarscanForReconciliation(filters = {}) {
     console.warn('[JFS Reconciliation] Count gagal, memakai fallback pagination:', err.message);
   }
 
-  const totalPages = total > 0 ? Math.ceil(total / size) : 50;
-  for (let page = 1; page <= totalPages; page++) {
-    const result = await requestJfsApi(cfg.authtoken, {
-      ...basePayload,
-      current: page,
-      size,
-    }, 'realtime_barscan_query', 'scanQueryConstantlyNew|businessIndicatorIndex');
-    const pageRecords = result?.data?.records || [];
-    records.push(...pageRecords);
-    if (!pageRecords.length || (total === 0 && pageRecords.length < size)) break;
+  const calculatedPages = total > 0 ? Math.ceil(total / size) : 50;
+  const totalPages = waybillNo || transferCode ? calculatedPages : Math.min(calculatedPages, 6);
+
+  for (let startPage = 1; startPage <= totalPages; startPage += 4) {
+    const pageNumbers = [];
+    for (let page = startPage; page < startPage + 4 && page <= totalPages; page++) {
+      pageNumbers.push(page);
+    }
+
+    const pageResults = await Promise.all(pageNumbers.map(async (page) => {
+      try {
+        const result = await requestJfsApi(cfg.authtoken, {
+          ...basePayload,
+          current: page,
+          size,
+        }, 'realtime_barscan_query', 'scanQueryConstantlyNew|businessIndicatorIndex');
+        return result?.data?.records || [];
+      } catch (err) {
+        console.warn(`[JFS Reconciliation] Halaman ${page} gagal: ${err.message}`);
+        return [];
+      }
+    }));
+
+    for (const pageRecords of pageResults) {
+      records.push(...pageRecords);
+      if (pageRecords.length === 0 && total === 0) break;
+    }
   }
 
   const uniqueMap = new Map();

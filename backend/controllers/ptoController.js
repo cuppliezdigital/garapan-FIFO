@@ -378,8 +378,8 @@ function makeJfsPtoRequest(path, method, postData, token) {
       reject(new Error('Koneksi ke gateway JFS PTO gagal: ' + err.message));
     });
 
-    req.setTimeout(45000, () => {
-      req.destroy(new Error('Request ke gateway JFS PTO timeout (45 detik)'));
+    req.setTimeout(12000, () => {
+      req.destroy(new Error('Request ke gateway JFS PTO timeout (12 detik)'));
     });
 
     if (method === 'POST' && postData) {
@@ -859,8 +859,12 @@ exports.queryOrders = async (req, res) => {
       }
     }
 
-    // Fast parallel unmasking untuk data dari JFS OMS jika ada id order
-    if (records.length > 0) {
+    // Fast return: general search/filters only fetch detail when explicitly searching AWB.
+    // This avoids waiting for up to 15 detail calls for a 100-row general result.
+    const hasExactWaybillFilter = rawTerms.length > 0
+      && rawTerms.every(term => /^\d{10,16}$/.test(term));
+
+    if (records.length > 0 && hasExactWaybillFilter) {
       const toFetch = [];
       for (const r of records) {
         if (!r || !r.id || r._isLocalLive) continue;
@@ -870,6 +874,7 @@ exports.queryOrders = async (req, res) => {
           toFetch.push(r);
         }
       }
+      if (toFetch.length > 20) toFetch.splice(20);
 
       if (toFetch.length > 0) {
         await mapConcurrent(toFetch, 15, async (r) => {

@@ -270,6 +270,8 @@
     try {
       showLoading('Menarik data scan JFS...', 'Membaca seluruh halaman berdasarkan filter rekonsiliasi...');
       const token = localStorage.getItem('token');
+      const requestController = new AbortController();
+      const requestTimeout = setTimeout(() => requestController.abort(), 30000);
       const response = await fetch('/api/jfs/reconcile-barscan', {
         method: 'POST',
         headers: {
@@ -282,7 +284,8 @@
           transferCode: jfsTransfer?.value.trim() || '',
           waybillNo: jfsWaybill?.value.trim() || '',
         }),
-      });
+        signal: requestController.signal,
+      }).finally(() => clearTimeout(requestTimeout));
       const json = await response.json();
       if (!response.ok || !json.success) {
         throw new Error(json.error || json.message || 'Gagal mengambil data rekonsiliasi JFS');
