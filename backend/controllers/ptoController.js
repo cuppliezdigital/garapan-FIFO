@@ -378,8 +378,8 @@ function makeJfsPtoRequest(path, method, postData, token) {
       reject(new Error('Koneksi ke gateway JFS PTO gagal: ' + err.message));
     });
 
-    req.setTimeout(12000, () => {
-      req.destroy(new Error('Request ke gateway JFS PTO timeout (12 detik)'));
+    req.setTimeout(30000, () => {
+      req.destroy(new Error('Request ke gateway JFS PTO timeout (30 detik)'));
     });
 
     if (method === 'POST' && postData) {

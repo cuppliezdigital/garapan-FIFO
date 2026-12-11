@@ -225,16 +225,13 @@ async function executePtoQuery(targetPage = 1) {
     }
     if (senderVal) payload.senderName = senderVal;
     if (receiverVal) payload.receiverName = receiverVal;
-    if (senderVal && receiverVal) payload.personName = `${senderVal} ${receiverVal}`;
-    else if (senderVal) payload.personName = senderVal;
-    else if (receiverVal) payload.personName = receiverVal;
     if (searchVal) {
       payload.waybillIds = searchVal;
     }
 
     const token = getToken();
     const requestController = new AbortController();
-    const requestTimeout = setTimeout(() => requestController.abort(), 25000);
+    const requestTimeout = setTimeout(() => requestController.abort(), 45000);
     let res;
     try {
       res = await fetch('/api/pto/query', {
