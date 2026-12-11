@@ -522,8 +522,11 @@ exports.queryOrders = async (req, res) => {
     let querySuccessful = false;
 
     // --- TIER 0: CEK DATABASE RESMI PTO (pto_orders - DATA LENGKAP 36 KOLOM JFS PTO) ---
+    const exactNumericSearch = rawTerms.length > 0
+      && rawTerms.every(term => /^\d{10,16}$/.test(term));
     await ensurePtoOrdersTable();
-    try {
+    if (!exactNumericSearch) {
+      try {
       let ptoWhereClauses = [];
       let ptoQueryParams = [];
 
@@ -615,8 +618,9 @@ exports.queryOrders = async (req, res) => {
           }
         }
       }
-    } catch (ptoDbErr) {
-      console.warn('Tier 0 pto_orders query note:', ptoDbErr.message);
+      } catch (ptoDbErr) {
+        console.warn('Tier 0 pto_orders query note:', ptoDbErr.message);
+      }
     }
 
     // --- TIER 1: COBA QUERY JFS OMS API JIKA BELUM ADA DI DATABASE PTO ---
