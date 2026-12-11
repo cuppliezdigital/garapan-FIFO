@@ -679,14 +679,14 @@ exports.queryOrders = async (req, res) => {
         }
 
         // 2. Query untuk nomor pesanan marketplace (Shopee, TikTok, ID Booking, dll.) atau nomor yang belum terjaring batch
-        const missingWbs = validLiveTerms.filter(w =>
-          !liveFoundSet.has(w) && !/^\d{10,16}$/.test(w)
-        );
+        const missingWbs = validLiveTerms.filter(w => !liveFoundSet.has(w));
         if (missingWbs.length > 0) {
           await mapConcurrent(missingWbs, 4, async (wb) => {
             try {
               const isCustomerOrderFormat = /^[a-zA-Z]/.test(wb) || wb.startsWith('ID') || wb.startsWith('26') || /[a-zA-Z]/.test(wb);
-              const billTypesToTry = /^\d{10,16}$/.test(wb) ? [1] : (isCustomerOrderFormat ? [3, 1, 0] : [1, 3, 0]);
+              const billTypesToTry = /^\d{10,16}$/.test(wb)
+                ? [1, 3, 0]
+                : (isCustomerOrderFormat ? [3, 1, 0] : [1, 3, 0]);
 
               for (const bt of billTypesToTry) {
                 const awbPayload = {
@@ -757,7 +757,7 @@ exports.queryOrders = async (req, res) => {
         }
 
         // 1C. Jika belum dapat data dan kita punya token default SPV Area
-        if (!querySuccessful && token !== DEFAULT_PTO_TOKEN) {
+        if (!querySuccessful && token !== DEFAULT_PTO_TOKEN && !exactNumericSearch) {
           try {
             const payloadGlobal = { ...payload };
             delete payloadGlobal.siteCode;
