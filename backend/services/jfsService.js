@@ -183,6 +183,7 @@ function requestJfsApi(token, payload, sqlCode = 'realtime_inv_man_dtl', customR
       method: 'POST',
       headers: {
         'accept': 'application/json, text/plain, */*',
+        'cache-control': 'max-age=2, must-revalidate',
         'authtoken': token,
         'content-type': 'application/json;charset=UTF-8',
         'lang': 'ID',
