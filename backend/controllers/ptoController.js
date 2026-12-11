@@ -145,6 +145,16 @@ exports.getConfig = async (req, res) => {
   try {
     const token = await getPtoToken();
     const siteCode = await getScanSiteCode();
+    ptoQueryCache.set(ptoCacheKey, {
+      createdAt: Date.now(),
+      total,
+      records
+    });
+    if (ptoQueryCache.size > 200) {
+      const oldestKey = ptoQueryCache.keys().next().value;
+      ptoQueryCache.delete(oldestKey);
+    }
+
     res.json({
       success: true,
       data: {
@@ -181,6 +191,8 @@ exports.saveConfig = async (req, res) => {
 // In-memory cache for order details to make unmasking lightning-fast & prevent repeat requests
 const detailCache = new Map();
 const MAX_CACHE_SIZE = 5000;
+const ptoQueryCache = new Map();
+const PTO_QUERY_CACHE_TTL_MS = 30 * 1000;
 
 // Worker pool concurrency helper
 async function mapConcurrent(items, limit, fn) {
@@ -473,6 +485,31 @@ exports.queryOrders = async (req, res) => {
       payload.waybillIds = rawTerms;
     }
 
+    const ptoCacheKey = JSON.stringify({
+      startDate: payload.startDate,
+      endDate: payload.endDate,
+      current: payload.current,
+      size: payload.size,
+      countryId: payload.countryId,
+      siteCode: effectiveSiteCode,
+      orderSourceName: payload.orderSourceName || '',
+      waybillIds: payload.waybillIds || [],
+      goodsName: cleanGoods,
+      senderName: cleanSender,
+      receiverName: cleanReceiver
+    });
+    const cachedPtoQuery = ptoQueryCache.get(ptoCacheKey);
+    if (cachedPtoQuery && Date.now() - cachedPtoQuery.createdAt < PTO_QUERY_CACHE_TTL_MS) {
+      return res.json({
+        success: true,
+        total: cachedPtoQuery.total,
+        current: parsedCurrent,
+        size: parsedSize,
+        totalPages: Math.max(1, Math.ceil(cachedPtoQuery.total / parsedSize)),
+        records: cachedPtoQuery.records
+      });
+    }
+
     // Jika pencarian menggunakan nomor resi spesifik, nama barang, atau nama orang, luaskan rentang tanggal jika pakai default
     const hasSpecificFilter = (rawTerms && rawTerms.length > 0) || cleanGoods || cleanPerson || cleanSender || cleanReceiver;
     if (hasSpecificFilter && (!startDate || startDate === defaultStart.slice(0, 10))) {
@@ -640,7 +677,7 @@ exports.queryOrders = async (req, res) => {
           await mapConcurrent(missingWbs, 4, async (wb) => {
             try {
               const isCustomerOrderFormat = /^[a-zA-Z]/.test(wb) || wb.startsWith('ID') || wb.startsWith('26') || /[a-zA-Z]/.test(wb);
-              const billTypesToTry = isCustomerOrderFormat ? [3, 1, 0] : [1, 3, 0];
+              const billTypesToTry = /^\d{10,16}$/.test(wb) ? [1] : (isCustomerOrderFormat ? [3, 1, 0] : [1, 3, 0]);
 
               for (const bt of billTypesToTry) {
                 const awbPayload = {
@@ -671,24 +708,8 @@ exports.queryOrders = async (req, res) => {
           });
         }
 
-        // 3. Unmask detail live records secara paralel (maksimal 5 worker konkuren)
+        // Return live status records immediately; full detail is fetched only on click.
         if (foundLiveRecords.length > 0) {
-          await mapConcurrent(foundLiveRecords, 5, async (r) => {
-            if (r.customerOrderId && !r.customerOrderNo) {
-              r.customerOrderNo = r.customerOrderId;
-            }
-            if (r.id) {
-              const detailRes = await makeJfsPtoRequest(`/customerplatform/omsOrderStatus/detail?id=${encodeURIComponent(r.id)}`, 'GET', null, token, 'orderTrackingView').catch(() => null);
-              if (detailRes && (detailRes.code === 1 || detailRes.succ === true) && detailRes.data) {
-                applyDetailToRecord(r, detailRes.data);
-                await autoPersistOrderDetail(detailRes.data);
-              }
-            }
-            if (!r.customerOrderNo && r.customerOrderId) {
-              r.customerOrderNo = r.customerOrderId;
-            }
-          });
-
           // Merge hasil live dengan hasil Tier 0 lokal agar semua resi yang dicari tampil lengkap
           const mergedMap = new Map();
           for (const r of records) {
@@ -856,43 +877,6 @@ exports.queryOrders = async (req, res) => {
         }
       } catch (dbErr) {
         console.error('Tier 2 Local Live Fallback error:', dbErr);
-      }
-    }
-
-    // Fast return: general search/filters only fetch detail when explicitly searching AWB.
-    // This avoids waiting for up to 15 detail calls for a 100-row general result.
-    const hasExactWaybillFilter = rawTerms.length > 0
-      && rawTerms.every(term => /^\d{10,16}$/.test(term));
-
-    if (records.length > 0 && hasExactWaybillFilter) {
-      const toFetch = [];
-      for (const r of records) {
-        if (!r || !r.id || r._isLocalLive) continue;
-        if (detailCache.has(r.id)) {
-          applyDetailToRecord(r, detailCache.get(r.id));
-        } else {
-          toFetch.push(r);
-        }
-      }
-      if (toFetch.length > 20) toFetch.splice(20);
-
-      if (toFetch.length > 0) {
-        await mapConcurrent(toFetch, 15, async (r) => {
-          try {
-            let detailRes = await makeJfsPtoRequest(`/customerplatform/omsOrderStatus/detailByLog?id=${encodeURIComponent(r.id)}`, 'GET', null, token).catch(() => null);
-            if (!detailRes || !detailRes.data || typeof detailRes.data !== 'object') {
-              detailRes = await makeJfsPtoRequest(`/customerplatform/omsOrderStatus/detail?id=${encodeURIComponent(r.id)}`, 'GET', null, token).catch(() => null);
-            }
-            if (detailRes && detailRes.data && typeof detailRes.data === 'object') {
-              detailCache.set(r.id, detailRes.data);
-              if (detailCache.size > MAX_CACHE_SIZE) {
-                const firstKey = detailCache.keys().next().value;
-                detailCache.delete(firstKey);
-              }
-              applyDetailToRecord(r, detailRes.data);
-            }
-          } catch (e) {}
-        });
       }
     }
 

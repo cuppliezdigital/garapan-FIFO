@@ -205,7 +205,8 @@ async function executePtoQuery(targetPage = 1) {
     const goodsVal = document.getElementById('ptoGoodsName')?.value.trim();
     const senderVal = document.getElementById('ptoSenderName')?.value.trim();
     const receiverVal = document.getElementById('ptoReceiverName')?.value.trim();
-    const sizeVal = parseInt(document.getElementById('ptoPageSize')?.value, 10) || 100;
+    let sizeVal = parseInt(document.getElementById('ptoPageSize')?.value, 10) || 100;
+    if (window.innerWidth <= 768) sizeVal = Math.min(sizeVal, 50);
     const searchVal = document.getElementById('ptoWaybillSearch')?.value.trim();
 
     const startDate = startVal ? `${startVal} 00:00:00` : undefined;
