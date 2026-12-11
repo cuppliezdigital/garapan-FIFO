@@ -688,13 +688,18 @@ exports.queryOrders = async (req, res) => {
                 ? [1, 3, 0]
                 : (isCustomerOrderFormat ? [3, 1, 0] : [1, 3, 0]);
 
-              for (const bt of billTypesToTry) {
+              const lookupCandidates = /^\d{13,16}$/.test(wb)
+                ? [wb, wb.slice(0, 12)]
+                : [wb];
+
+              for (const candidate of lookupCandidates) {
+                for (const bt of billTypesToTry) {
                 const awbPayload = {
                   siteCode: effectiveSiteCode || 'JKT99A',
                   startDate: payload.startDate,
                   endDate: payload.endDate,
                   p_billType: bt,
-                  p_billNo: wb,
+                  p_billNo: candidate,
                   current: 1,
                   size: 20,
                   lowerSiteQuery: true,
@@ -710,6 +715,8 @@ exports.queryOrders = async (req, res) => {
                   }
                   break;
                 }
+                }
+                if (foundLiveRecords.length > 0) break;
               }
             } catch (awbErr) {
               console.warn(`Individual query error for ${wb}:`, awbErr.message);
