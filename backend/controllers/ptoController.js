@@ -642,8 +642,11 @@ exports.queryOrders = async (req, res) => {
 
         // 1. Batch Query untuk AWB numerik (maksimal 20 resi per request via p_billNo koma)
         if (numericAwbs.length > 0) {
+          const numericChunks = [];
           for (let i = 0; i < numericAwbs.length; i += 20) {
-            const chunk = numericAwbs.slice(i, i + 20);
+            numericChunks.push(numericAwbs.slice(i, i + 20));
+          }
+          await mapConcurrent(numericChunks, 2, async (chunk) => {
             try {
               const awbPayload = {
                 siteCode: effectiveSiteCode || 'JKT99A',
@@ -668,11 +671,13 @@ exports.queryOrders = async (req, res) => {
             } catch (batchErr) {
               console.warn('Batch AWB Query warning:', batchErr.message);
             }
-          }
+          });
         }
 
         // 2. Query untuk nomor pesanan marketplace (Shopee, TikTok, ID Booking, dll.) atau nomor yang belum terjaring batch
-        const missingWbs = validLiveTerms.filter(w => !liveFoundSet.has(w));
+        const missingWbs = validLiveTerms.filter(w =>
+          !liveFoundSet.has(w) && !/^\d{10,16}$/.test(w)
+        );
         if (missingWbs.length > 0) {
           await mapConcurrent(missingWbs, 4, async (wb) => {
             try {
