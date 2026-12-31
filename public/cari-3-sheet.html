@@ -1,0 +1,845 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cari Resi Multi-File</title>
+  <style>
+    :root {
+      --bg: #09090b;
+      --surface: #121216;
+      --surface-2: #1a1a20;
+      --border: #27272f;
+      --border-focus: #38bdf8;
+      --text: #f4f4f5;
+      --muted: #a1a1aa;
+      --muted-2: #71717a;
+      --accent: #38bdf8;
+      --accent-hover: #0ea5e9;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --err: #ef4444;
+      --radius: 12px;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: radial-gradient(circle at top right, #111c2d 0%, var(--bg) 42%);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 24px 16px 56px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* Topbar */
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 2px 4px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      display: grid;
+      place-items: center;
+      font-size: 18px;
+    }
+    h1 {
+      margin: 0;
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    .subtitle {
+      margin: 2px 0 0;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    /* Card */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+    }
+
+    /* Settings panel */
+    .settings-panel {
+      display: none;
+      margin-bottom: 14px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .settings-panel.open { display: flex; }
+    .settings-panel input { flex: 1; min-width: 240px; }
+
+    /* Form */
+    .grid-filters {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .field.full { grid-column: 1 / -1; }
+    label {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--muted);
+      letter-spacing: 0.02em;
+    }
+    input[type="text"],
+    input[type="url"],
+    textarea {
+      width: 100%;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      color: var(--text);
+      padding: 10px 12px;
+      font-size: 0.88rem;
+      font-family: inherit;
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    textarea {
+      min-height: 76px;
+      resize: vertical;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.85rem;
+    }
+    input:focus, textarea:focus {
+      border-color: var(--border-focus);
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.14);
+    }
+
+    /* Buttons */
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 14px;
+    }
+    .btn-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    button {
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      padding: 9px 14px;
+      border-radius: 9px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    button:hover:not(:disabled) {
+      border-color: var(--border-focus);
+      background: #22222a;
+    }
+    button:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+    .btn-primary {
+      background: var(--accent);
+      color: #062133;
+      border-color: var(--accent);
+    }
+    .btn-primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+      color: #fff;
+    }
+    .btn-ghost {
+      background: transparent;
+      color: var(--muted);
+    }
+
+    /* History chips */
+    .history-bar {
+      display: none;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px dashed var(--border);
+      font-size: 0.75rem;
+      color: var(--muted-2);
+    }
+    .history-bar.show { display: flex; }
+    .chip {
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 0.74rem;
+      cursor: pointer;
+    }
+    .chip:hover {
+      border-color: var(--accent);
+      color: var(--text);
+    }
+
+    /* Steps */
+    .steps {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .step {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.83rem;
+      font-weight: 500;
+    }
+    .badge {
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+    .badge.loading { color: var(--accent); border-color: rgba(56, 189, 248, 0.45); background: rgba(56, 189, 248, 0.12); }
+    .badge.done    { color: #86efac; border-color: rgba(34, 197, 94, 0.4); background: rgba(34, 197, 94, 0.12); }
+    .badge.skip    { color: #fde68a; border-color: rgba(245, 158, 11, 0.4); background: rgba(245, 158, 11, 0.12); }
+    .badge.error   { color: #fca5a5; border-color: rgba(239, 68, 68, 0.4); background: rgba(239, 68, 68, 0.12); }
+
+    /* Status footer (Elegan) */
+    .status-footer {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+    .status-log {
+      flex: 1;
+      min-width: 240px;
+      font-size: 0.78rem;
+      color: var(--muted);
+      line-height: 1.6;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .stat-pills {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .stat-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+    .stat-pill strong {
+      color: var(--text);
+      font-weight: 700;
+    }
+    .stat-pill.highlight strong {
+      color: var(--accent);
+    }
+
+    .sisa-box {
+      display: none;
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 9px;
+      background: rgba(245, 158, 11, 0.1);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      color: #fde68a;
+      font-size: 0.8rem;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .sisa-box.show { display: flex; }
+
+    /* Table */
+    .table-card { padding: 0; overflow: hidden; }
+    .table-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+    }
+    .table-toolbar input {
+      max-width: 240px;
+      padding: 7px 10px;
+      font-size: 0.8rem;
+    }
+    .table-wrap { overflow-x: auto; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.83rem;
+      min-width: 700px;
+    }
+    th, td {
+      padding: 10px 14px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    th {
+      background: var(--surface-2);
+      color: var(--muted);
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    tbody tr:last-child td { border-bottom: none; }
+    tbody tr:hover td { background: rgba(56, 189, 248, 0.05); }
+    .resi-cell {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      color: var(--accent);
+      cursor: pointer;
+      font-weight: 600;
+    }
+    .resi-cell:hover { text-decoration: underline; }
+    .center { text-align: center; }
+    .empty-row td {
+      text-align: center;
+      color: var(--muted-2);
+      padding: 34px 14px;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      right: 16px;
+      bottom: 16px;
+      background: #1e293b;
+      border: 1px solid var(--accent);
+      color: var(--text);
+      padding: 10px 14px;
+      border-radius: 9px;
+      font-size: 0.82rem;
+      opacity: 0;
+      transform: translateY(6px);
+      pointer-events: none;
+      transition: all 0.2s;
+      z-index: 99;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    @media (max-width: 740px) {
+      .grid-filters, .steps { grid-template-columns: 1fr; }
+      .actions { flex-direction: column; align-items: stretch; }
+      .btn-group { width: 100%; }
+      .btn-group button { flex: 1; }
+      .table-toolbar input { max-width: 100%; }
+      .stat-pills { width: 100%; justify-content: flex-end; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon">🔍</div>
+        <div>
+          <h1>Cari Resi Multi-File</h1>
+          <p class="subtitle">Eksternal &rarr; Bongkaran &rarr; Internal (auto-sync Excel)</p>
+        </div>
+      </div>
+      <div class="btn-group">
+        <button id="btnToggleUrl" class="btn-ghost" type="button">⚙ Endpoint</button>
+      </div>
+    </header>
+
+    <section class="card">
+      <div id="settingsPanel" class="settings-panel">
+        <input id="webAppUrl" type="url" placeholder="https://script.google.com/macros/s/.../exec" />
+        <button id="btnSimpanUrl" type="button">Simpan URL</button>
+      </div>
+
+      <form id="searchForm">
+        <div class="grid-filters">
+          <div class="field full">
+            <label for="inputResi">NOMOR RESI (boleh banyak: pisahkan koma, spasi, atau enter)</label>
+            <textarea id="inputResi" placeholder="Contoh: ZXJB2603582305, WFGX26121600261"></textarea>
+          </div>
+          <div class="field">
+            <label for="inputGate">GATE</label>
+            <input id="inputGate" type="text" placeholder="Contoh: 19" />
+          </div>
+          <div class="field">
+            <label for="inputNopol">NOPOL (abaikan spasi/titik)</label>
+            <input id="inputNopol" type="text" placeholder="Contoh: B 9265" />
+          </div>
+          <div class="field">
+            <label for="inputSheet">NAMA SHEET / TAB (bebas format tanggal)</label>
+            <input id="inputSheet" type="text" placeholder="Contoh: 10 12 2026 atau 10 Des" />
+          </div>
+        </div>
+
+        <div class="actions">
+          <div class="btn-group">
+            <button id="btnCari" class="btn-primary" type="submit">Cari Sekarang</button>
+            <button id="btnReset" class="btn-ghost" type="button">Reset</button>
+          </div>
+          <div class="btn-group">
+            <button id="btnCopyTsv" type="button" disabled>Copy Excel (TSV)</button>
+            <button id="btnCopyWa" type="button" disabled>Copy WA</button>
+            <button id="btnCsv" type="button" disabled>Download CSV</button>
+          </div>
+        </div>
+      </form>
+
+      <div id="historyBar" class="history-bar">
+        <span>Riwayat:</span>
+        <div id="historyChips" class="btn-group"></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="steps">
+        <div class="step"><span>1. Eksternal</span><span id="badge-Eksternal" class="badge">Siap</span></div>
+        <div class="step"><span>2. Bongkaran</span><span id="badge-Bongkaran" class="badge">Siap</span></div>
+        <div class="step"><span>3. Internal</span><span id="badge-Internal" class="badge">Siap</span></div>
+      </div>
+      <div class="status-footer">
+        <div id="statusLog" class="status-log">Siap. Isi minimal satu filter lalu klik Cari Sekarang.</div>
+        <div class="stat-pills">
+          <div class="stat-pill highlight"><span>Hasil</span> <strong id="summaryCount">0</strong></div>
+          <div class="stat-pill"><span>Waktu</span> <strong id="timerBadge">0 dtk</strong></div>
+        </div>
+      </div>
+      <div id="sisaBox" class="sisa-box">
+        <span id="sisaText"></span>
+        <button id="btnCopySisa" type="button">Copy Resi Belum Ketemu</button>
+      </div>
+    </section>
+
+    <section class="card table-card">
+      <div class="table-toolbar">
+        <strong style="font-size:0.86rem;">Hasil Pencarian</strong>
+        <input id="quickFilter" type="text" placeholder="Filter cepat hasil di tabel..." />
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Tanggal</th>
+              <th>Sumber</th>
+              <th>Tab</th>
+              <th class="center">Baris</th>
+              <th>Resi (klik utk copy)</th>
+              <th class="center">Gate</th>
+              <th class="center">Nopol</th>
+            </tr>
+          </thead>
+          <tbody id="resultBody">
+            <tr class="empty-row"><td colspan="7">Belum ada data.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const SUMBER_FILES = ['Eksternal', 'Bongkaran', 'Internal'];
+    const DEFAULT_URL = 'https://script.google.com/macros/s/AKfycbzPYkP4eGV1MDJwJ57KCSiA3eRWFgTEb3Ls7c_5UaBZz7TrtUTI87grxctavWXLEpDz/exec';
+    const KEY_URL = 'cari_resi_webapp_url';
+    const KEY_HISTORY = 'cari_resi_history';
+
+    const el = {
+      settingsPanel: document.getElementById('settingsPanel'),
+      btnToggleUrl: document.getElementById('btnToggleUrl'),
+      url: document.getElementById('webAppUrl'),
+      btnSimpanUrl: document.getElementById('btnSimpanUrl'),
+      form: document.getElementById('searchForm'),
+      resi: document.getElementById('inputResi'),
+      gate: document.getElementById('inputGate'),
+      nopol: document.getElementById('inputNopol'),
+      sheet: document.getElementById('inputSheet'),
+      btnCari: document.getElementById('btnCari'),
+      btnReset: document.getElementById('btnReset'),
+      btnCopyTsv: document.getElementById('btnCopyTsv'),
+      btnCopyWa: document.getElementById('btnCopyWa'),
+      btnCsv: document.getElementById('btnCsv'),
+      quickFilter: document.getElementById('quickFilter'),
+      statusLog: document.getElementById('statusLog'),
+      sisaBox: document.getElementById('sisaBox'),
+      sisaText: document.getElementById('sisaText'),
+      btnCopySisa: document.getElementById('btnCopySisa'),
+      resultBody: document.getElementById('resultBody'),
+      summaryCount: document.getElementById('summaryCount'),
+      timerBadge: document.getElementById('timerBadge'),
+      historyBar: document.getElementById('historyBar'),
+      historyChips: document.getElementById('historyChips'),
+      toast: document.getElementById('toast')
+    };
+
+    let hasilGlobal = [];
+    let sisaGlobal = [];
+    let sedangMencari = false;
+    let timerId = null;
+
+    // Init
+    el.url.value = localStorage.getItem(KEY_URL) || DEFAULT_URL;
+    renderHistory();
+
+    el.btnToggleUrl.addEventListener('click', () => el.settingsPanel.classList.toggle('open'));
+
+    el.btnSimpanUrl.addEventListener('click', () => {
+      const val = el.url.value.trim();
+      if (!val) {
+        localStorage.removeItem(KEY_URL);
+        el.url.value = DEFAULT_URL;
+        showToast('URL dikembalikan ke default.');
+      } else {
+        localStorage.setItem(KEY_URL, val);
+        showToast('URL Web App disimpan.');
+      }
+      el.settingsPanel.classList.remove('open');
+    });
+
+    el.form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (!sedangMencari) jalankanPencarian();
+    });
+
+    el.btnReset.addEventListener('click', () => {
+      if (sedangMencari) return;
+      el.resi.value = '';
+      el.gate.value = '';
+      el.nopol.value = '';
+      el.sheet.value = '';
+      el.quickFilter.value = '';
+      hasilGlobal = [];
+      sisaGlobal = [];
+      renderTabel([]);
+      resetProgress();
+      el.timerBadge.textContent = '0 dtk';
+      el.statusLog.textContent = 'Siap. Isi minimal satu filter lalu klik Cari Sekarang.';
+      el.sisaBox.classList.remove('show');
+    });
+
+    el.quickFilter.addEventListener('input', () => renderTabel(hasilGlobal));
+
+    el.btnCopyTsv.addEventListener('click', () => {
+      const rows = getFilteredRows();
+      if (!rows.length) return;
+      const header = ['Tanggal', 'Sumber', 'Tab', 'Baris', 'Resi', 'Gate', 'Nopol'].join('\t');
+      const body = rows.map(r => r.map(v => String(v ?? '')).join('\t')).join('\n');
+      salinTeks(header + '\n' + body, 'Tabel TSV disalin (siap paste ke Excel/Sheets).');
+    });
+
+    el.btnCopyWa.addEventListener('click', () => {
+      const rows = getFilteredRows();
+      if (!rows.length) return;
+      const lines = rows.map((r, i) =>
+        `${i + 1}. *${r[4]}* | Gate: ${r[5] || '-'} | Nopol: ${r[6] || '-'} (${r[1]} - ${r[2]})`
+      );
+      salinTeks('*Hasil Pencarian Resi:*\n' + lines.join('\n'), 'Ringkasan WhatsApp disalin.');
+    });
+
+    el.btnCsv.addEventListener('click', () => {
+      const rows = getFilteredRows();
+      if (!rows.length) return;
+      const esc = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+      const csv = [['Tanggal', 'Sumber', 'Tab', 'Baris', 'Resi', 'Gate', 'Nopol'], ...rows]
+        .map(r => r.map(esc).join(',')).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `hasil_cari_resi_${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+      showToast('File CSV diunduh.');
+    });
+
+    el.btnCopySisa.addEventListener('click', () => {
+      if (!sisaGlobal.length) return;
+      salinTeks(sisaGlobal.join('\n'), `${sisaGlobal.length} resi belum ketemu disalin.`);
+    });
+
+    async function jalankanPencarian() {
+      const baseUrl = el.url.value.trim();
+      if (!baseUrl) {
+        el.settingsPanel.classList.add('open');
+        showToast('Isi URL Web App terlebih dahulu.');
+        return;
+      }
+
+      const rawResi = el.resi.value.trim();
+      const gate = el.gate.value.trim();
+      const nopol = el.nopol.value.trim();
+      const sheet = el.sheet.value.trim();
+
+      if (!rawResi && !gate && !nopol && !sheet) {
+        showToast('Isi minimal satu filter pencarian.');
+        return;
+      }
+
+      simpanHistory({ resi: rawResi, gate, nopol, sheet });
+
+      sedangMencari = true;
+      setBusy(true);
+      hasilGlobal = [];
+      sisaGlobal = [];
+      el.quickFilter.value = '';
+      renderTabel([]);
+      resetProgress();
+      el.statusLog.innerHTML = '';
+      el.sisaBox.classList.remove('show');
+
+      const t0 = Date.now();
+      clearInterval(timerId);
+      timerId = setInterval(() => {
+        el.timerBadge.textContent = Math.floor((Date.now() - t0) / 1000) + ' dtk';
+      }, 500);
+
+      let sisaResi = parseResi(rawResi);
+      const modeResi = sisaResi.length > 0;
+
+      // Smart Routing: kalau semua resi depan 'Z', cari Internal paling duluan!
+      const semuaDepanZ = modeResi && sisaResi.every(r => r.toUpperCase().startsWith('Z'));
+      const urutanCari = semuaDepanZ
+        ? ['Internal', 'Eksternal', 'Bongkaran']
+        : SUMBER_FILES;
+
+      if (semuaDepanZ) {
+        tambahLog('⚡ Smart Routing: resi depan Z → langsung cek Internal duluan.');
+      }
+
+      for (const sumber of urutanCari) {
+        if (modeResi && sisaResi.length === 0) {
+          setBadge(sumber, 'skip', 'Dilewati');
+          tambahLog(`⏭ ${sumber}: dilewati (semua resi sudah ketemu).`);
+          continue;
+        }
+
+        setBadge(sumber, 'loading', 'Mencari...');
+        tambahLog(`⏳ ${sumber}: sedang mencari...`);
+
+        try {
+          const qs = new URLSearchParams({
+            file: sumber,
+            resi: modeResi ? sisaResi.join(',') : '',
+            gate, nopol, sheet
+          });
+          const resp = await fetch(`${baseUrl}?${qs.toString()}`);
+          if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+          const data = await resp.json();
+
+          const rows = Array.isArray(data.hasil) ? data.hasil : [];
+          if (rows.length) {
+            hasilGlobal.push(...rows);
+            renderTabel(hasilGlobal);
+          }
+          if (Array.isArray(data.baris)) data.baris.forEach(m => tambahLog(m));
+          if (modeResi && Array.isArray(data.sisa)) sisaResi = data.sisa;
+
+          setBadge(sumber, 'done', `${rows.length} cocok`);
+        } catch (err) {
+          setBadge(sumber, 'error', 'Gagal');
+          tambahLog(`❌ ${sumber}: gagal konek (${err.message}).`);
+        }
+      }
+
+      clearInterval(timerId);
+      el.timerBadge.textContent = Math.round((Date.now() - t0) / 1000) + ' dtk';
+
+      if (modeResi && sisaResi.length) {
+        sisaGlobal = sisaResi;
+        el.sisaText.textContent = `⚠ Belum ketemu (${sisaResi.length}): ${sisaResi.join(', ')}`;
+        el.sisaBox.classList.add('show');
+      }
+
+      sedangMencari = false;
+      setBusy(false);
+    }
+
+    function parseResi(raw) {
+      if (!raw) return [];
+      const seen = new Set();
+      return raw.split(/[\s,;]+/).map(s => s.trim()).filter(s => {
+        if (!s) return false;
+        const k = s.toLowerCase();
+        if (seen.has(k)) return false;
+        seen.add(k);
+        return true;
+      });
+    }
+
+    function getFilteredRows() {
+      const q = el.quickFilter.value.trim().toLowerCase();
+      if (!q) return hasilGlobal;
+      return hasilGlobal.filter(r => r.some(cell => String(cell ?? '').toLowerCase().includes(q)));
+    }
+
+    function renderTabel(sourceRows) {
+      const rows = el.quickFilter.value.trim() ? getFilteredRows() : sourceRows;
+      el.summaryCount.textContent = `${rows.length}`;
+      const hasData = rows.length > 0;
+      el.btnCopyTsv.disabled = !hasData;
+      el.btnCopyWa.disabled = !hasData;
+      el.btnCsv.disabled = !hasData;
+
+      if (!hasData) {
+        el.resultBody.innerHTML = '<tr class="empty-row"><td colspan="7">Tidak ada data yang cocok.</td></tr>';
+        return;
+      }
+
+      const frag = document.createDocumentFragment();
+      rows.forEach(row => {
+        const tr = document.createElement('tr');
+        for (let i = 0; i < 7; i++) {
+          const td = document.createElement('td');
+          const val = row[i] !== undefined && row[i] !== '' ? String(row[i]) : '-';
+          td.textContent = val;
+          if (i === 3 || i === 5 || i === 6) td.className = 'center';
+          if (i === 4 && val !== '-') {
+            td.className = 'resi-cell';
+            td.title = 'Klik untuk copy resi';
+            td.addEventListener('click', () => salinTeks(val, `Resi ${val} disalin.`));
+          }
+          tr.appendChild(td);
+        }
+        frag.appendChild(tr);
+      });
+
+      el.resultBody.innerHTML = '';
+      el.resultBody.appendChild(frag);
+    }
+
+    function setBadge(sumber, cls, text) {
+      const b = document.getElementById(`badge-${sumber}`);
+      if (!b) return;
+      b.className = `badge ${cls || ''}`.trim();
+      b.textContent = text;
+    }
+
+    function resetProgress() {
+      SUMBER_FILES.forEach(s => setBadge(s, '', 'Siap'));
+    }
+
+    function tambahLog(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      el.statusLog.appendChild(div);
+    }
+
+    function setBusy(busy) {
+      el.btnCari.disabled = busy;
+      el.btnReset.disabled = busy;
+      el.btnCari.textContent = busy ? 'Mencari...' : 'Cari Sekarang';
+    }
+
+    function simpanHistory(item) {
+      const label = [item.resi && item.resi.split(/[\s,;]+/)[0], item.gate && `G:${item.gate}`, item.nopol, item.sheet]
+        .filter(Boolean).join(' • ').slice(0, 28);
+      if (!label) return;
+      let list = JSON.parse(localStorage.getItem(KEY_HISTORY) || '[]');
+      list = list.filter(x => x.label !== label);
+      list.unshift({ label, ...item });
+      list = list.slice(0, 6);
+      localStorage.setItem(KEY_HISTORY, JSON.stringify(list));
+      renderHistory();
+    }
+
+    function renderHistory() {
+      const list = JSON.parse(localStorage.getItem(KEY_HISTORY) || '[]');
+      if (!list.length) {
+        el.historyBar.classList.remove('show');
+        return;
+      }
+      el.historyBar.classList.add('show');
+      el.historyChips.innerHTML = '';
+      list.forEach(item => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'chip';
+        btn.textContent = item.label;
+        btn.addEventListener('click', () => {
+          el.resi.value = item.resi || '';
+          el.gate.value = item.gate || '';
+          el.nopol.value = item.nopol || '';
+          el.sheet.value = item.sheet || '';
+        });
+        el.historyChips.appendChild(btn);
+      });
+    }
+
+    async function salinTeks(text, msg) {
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast(msg);
+      } catch {
+        showToast('Gagal menyalin ke clipboard.');
+      }
+    }
+
+    function showToast(msg) {
+      el.toast.textContent = msg;
+      el.toast.classList.add('show');
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.toast.classList.remove('show'), 2400);
+    }
+  </script>
+</body>
+</html>
