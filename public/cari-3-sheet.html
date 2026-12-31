@@ -343,7 +343,10 @@
         <div class="brand-icon">🔍</div>
         <div>
           <h1>Cari Resi Multi-File</h1>
-          <p class="subtitle">Eksternal • Bongkaran • Internal • Sumber4 — BigQuery</p>
+          <p class="subtitle">
+            Eksternal • Bongkaran • Internal • Sumber4 —
+            <span id="infoSyncBadge" style="color:var(--accent);">Memuat info BigQuery...</span>
+          </p>
         </div>
       </div>
       <div class="btn-group">
@@ -605,6 +608,7 @@
             syncBadge.textContent = 'Sync selesai! Data terbaru sudah masuk ke BigQuery.';
             syncBadge.style.color = '#4ade80';
             showToast('Sync BigQuery selesai!');
+            muatInfoBigQuery();
           } else {
             syncHeadIcon.textContent = '❌';
             syncBadge.textContent = `Workflow selesai dengan status: ${d.conclusion}`;
@@ -624,6 +628,30 @@
 
     el.url.value = localStorage.getItem(KEY_URL) || DEFAULT_URL;
     renderHistory();
+
+    async function muatInfoBigQuery() {
+      const badge = document.getElementById('infoSyncBadge');
+      const baseUrl = el.url.value.trim();
+      if (!badge || !baseUrl) return;
+
+      try {
+        const resp = await fetch(`${baseUrl}?action=info`);
+        const d = await resp.json();
+        if (d.ok) {
+          const totalFmt = Number(d.total_rows || 0).toLocaleString('id-ID');
+          badge.textContent = `Update terakhir: ${d.last_sync_wib} • ${totalFmt} baris`;
+          badge.style.color = '#86efac';
+        } else {
+          badge.textContent = 'Info BigQuery tidak tersedia';
+          badge.style.color = '#f59e0b';
+        }
+      } catch (e) {
+        badge.textContent = 'Gagal memuat info BigQuery';
+        badge.style.color = '#fca5a5';
+      }
+    }
+
+    muatInfoBigQuery();
 
     el.resi.addEventListener('input', () => {
       el.resiCounter.textContent = `${parseResi(el.resi.value).length} resi`;
