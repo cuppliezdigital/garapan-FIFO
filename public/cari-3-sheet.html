@@ -147,7 +147,7 @@
     }
     .chip:hover { border-color: var(--accent); color: var(--text); }
 
-    /* Progress 4 Kartu dengan keterangan di dalam */
+    /* Progress 4 Kartu */
     .steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
     .step {
       background: var(--surface-2); border: 1px solid var(--border); border-radius: 11px;
@@ -265,10 +265,11 @@
         <div class="brand-icon">🔍</div>
         <div>
           <h1>Cari Resi Multi-File</h1>
-          <p class="subtitle">Eksternal • Bongkaran • Internal • Sumber4 — paralel &amp; auto-sync Excel</p>
+          <p class="subtitle">Eksternal • Bongkaran • Internal • Sumber4 — BigQuery</p>
         </div>
       </div>
       <div class="btn-group">
+        <button id="btnSyncData" type="button">↻ Update Data</button>
         <button id="btnToggleUrl" class="btn-ghost" type="button">⚙ Endpoint</button>
       </div>
     </header>
@@ -389,6 +390,7 @@
 
     const el = {
       settingsPanel: document.getElementById('settingsPanel'),
+      btnSyncData: document.getElementById('btnSyncData'),
       btnToggleUrl: document.getElementById('btnToggleUrl'),
       url: document.getElementById('webAppUrl'),
       btnSimpanUrl: document.getElementById('btnSimpanUrl'),
@@ -436,6 +438,28 @@
     });
 
     el.btnToggleUrl.addEventListener('click', () => el.settingsPanel.classList.toggle('open'));
+
+    el.btnSyncData.addEventListener('click', async () => {
+      const baseUrl = el.url.value.trim();
+      if (!baseUrl) {
+        el.settingsPanel.classList.add('open');
+        showToast('Isi URL Web App terlebih dahulu.');
+        return;
+      }
+      el.btnSyncData.disabled = true;
+      el.btnSyncData.textContent = 'Memulai sync...';
+      try {
+        const resp = await fetch(`${baseUrl}?action=sync`);
+        const data = await resp.json();
+        showToast(data.pesan || (data.ok ? 'Sync dimulai!' : 'Gagal memulai sync.'));
+        el.statusLog.textContent = data.pesan || el.statusLog.textContent;
+      } catch (err) {
+        showToast(`Gagal koneksi sync (${err.message})`);
+      } finally {
+        el.btnSyncData.disabled = false;
+        el.btnSyncData.textContent = '↻ Update Data';
+      }
+    });
 
     el.btnSimpanUrl.addEventListener('click', () => {
       const val = el.url.value.trim();
