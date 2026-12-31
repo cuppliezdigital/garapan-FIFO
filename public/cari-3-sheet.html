@@ -6,35 +6,39 @@
   <title>Cari Resi Multi-File</title>
   <style>
     :root {
-      --bg: #09090b;
-      --surface: #121216;
-      --surface-2: #1a1a20;
-      --border: #27272f;
+      --bg: #07090e;
+      --surface: #0f1219;
+      --surface-2: #161b26;
+      --surface-3: #1e2534;
+      --border: #242c3d;
       --border-focus: #38bdf8;
-      --text: #f4f4f5;
-      --muted: #a1a1aa;
-      --muted-2: #71717a;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --muted-2: #64748b;
       --accent: #38bdf8;
-      --accent-hover: #0ea5e9;
+      --accent-glow: rgba(56, 189, 248, 0.22);
       --ok: #22c55e;
       --warn: #f59e0b;
       --err: #ef4444;
-      --radius: 12px;
+      --radius: 14px;
     }
 
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
-      background: radial-gradient(circle at top right, #111c2d 0%, var(--bg) 42%);
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+      background:
+        radial-gradient(ellipse 80% 50% at 15% -10%, rgba(56, 189, 248, 0.12), transparent 60%),
+        radial-gradient(ellipse 60% 40% at 90% 10%, rgba(34, 197, 94, 0.08), transparent 55%),
+        var(--bg);
       color: var(--text);
       min-height: 100vh;
-      padding: 24px 16px 56px;
+      padding: 20px 14px 48px;
       -webkit-font-smoothing: antialiased;
     }
 
     .container {
-      max-width: 1120px;
+      max-width: 1180px;
       margin: 0 auto;
       display: flex;
       flex-direction: column;
@@ -48,45 +52,47 @@
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      padding: 2px 4px;
+      padding: 4px 2px;
     }
     .brand {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 12px;
     }
     .brand-icon {
-      width: 36px;
-      height: 36px;
-      border-radius: 10px;
-      background: rgba(56, 189, 248, 0.14);
-      border: 1px solid rgba(56, 189, 248, 0.3);
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.25), rgba(14, 165, 233, 0.08));
+      border: 1px solid rgba(56, 189, 248, 0.35);
       display: grid;
       place-items: center;
       font-size: 18px;
+      box-shadow: 0 0 20px rgba(56, 189, 248, 0.15);
     }
     h1 {
       margin: 0;
-      font-size: 1.15rem;
+      font-size: 1.18rem;
       font-weight: 700;
       letter-spacing: -0.02em;
     }
     .subtitle {
       margin: 2px 0 0;
-      font-size: 0.78rem;
+      font-size: 0.76rem;
       color: var(--muted);
     }
 
     /* Card */
     .card {
-      background: var(--surface);
+      background: rgba(15, 18, 25, 0.88);
+      backdrop-filter: blur(12px);
       border: 1px solid var(--border);
       border-radius: var(--radius);
       padding: 18px;
-      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.32);
     }
 
-    /* Settings panel */
+    /* Settings */
     .settings-panel {
       display: none;
       margin-bottom: 14px;
@@ -111,11 +117,21 @@
       gap: 6px;
     }
     .field.full { grid-column: 1 / -1; }
+    .label-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
     label {
-      font-size: 0.75rem;
+      font-size: 0.73rem;
       font-weight: 600;
       color: var(--muted);
-      letter-spacing: 0.02em;
+      letter-spacing: 0.03em;
+    }
+    .hint {
+      font-size: 0.72rem;
+      color: var(--muted-2);
     }
     input[type="text"],
     input[type="url"],
@@ -123,23 +139,25 @@
       width: 100%;
       background: var(--surface-2);
       border: 1px solid var(--border);
-      border-radius: 9px;
+      border-radius: 10px;
       color: var(--text);
-      padding: 10px 12px;
+      padding: 10px 13px;
       font-size: 0.88rem;
       font-family: inherit;
       outline: none;
-      transition: border-color 0.15s, box-shadow 0.15s;
+      transition: border-color 0.15s, box-shadow 0.15s, background 0.15s;
     }
     textarea {
-      min-height: 76px;
+      min-height: 78px;
       resize: vertical;
       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-size: 0.85rem;
+      font-size: 0.86rem;
+      line-height: 1.5;
     }
     input:focus, textarea:focus {
+      background: var(--surface-3);
       border-color: var(--border-focus);
-      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.14);
+      box-shadow: 0 0 0 3px var(--accent-glow);
     }
 
     /* Buttons */
@@ -155,42 +173,50 @@
       display: flex;
       flex-wrap: wrap;
       gap: 8px;
+      align-items: center;
     }
     button {
       border: 1px solid var(--border);
       background: var(--surface-2);
       color: var(--text);
       padding: 9px 14px;
-      border-radius: 9px;
-      font-size: 0.82rem;
+      border-radius: 10px;
+      font-size: 0.81rem;
       font-weight: 600;
       cursor: pointer;
       transition: all 0.15s;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
     }
     button:hover:not(:disabled) {
       border-color: var(--border-focus);
-      background: #22222a;
+      background: var(--surface-3);
     }
-    button:disabled {
-      opacity: 0.4;
-      cursor: not-allowed;
-    }
+    button:active:not(:disabled) { transform: scale(0.98); }
+    button:disabled { opacity: 0.38; cursor: not-allowed; }
+
     .btn-primary {
-      background: var(--accent);
-      color: #062133;
-      border-color: var(--accent);
+      background: linear-gradient(135deg, #38bdf8, #0284c7);
+      color: #031525;
+      border-color: transparent;
+      padding: 9px 18px;
+      box-shadow: 0 4px 16px rgba(56, 189, 248, 0.25);
     }
     .btn-primary:hover:not(:disabled) {
-      background: var(--accent-hover);
-      border-color: var(--accent-hover);
-      color: #fff;
+      background: linear-gradient(135deg, #7dd3fc, #0ea5e9);
+      color: #02101c;
     }
     .btn-ghost {
       background: transparent;
       color: var(--muted);
     }
+    .btn-ghost:hover:not(:disabled) {
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.05);
+    }
 
-    /* History chips */
+    /* History */
     .history-bar {
       display: none;
       flex-wrap: wrap;
@@ -199,7 +225,7 @@
       margin-top: 12px;
       padding-top: 12px;
       border-top: 1px dashed var(--border);
-      font-size: 0.75rem;
+      font-size: 0.74rem;
       color: var(--muted-2);
     }
     .history-bar.show { display: flex; }
@@ -209,50 +235,84 @@
       background: var(--surface-2);
       border: 1px solid var(--border);
       color: var(--muted);
-      font-size: 0.74rem;
+      font-size: 0.73rem;
+      font-weight: 500;
       cursor: pointer;
     }
-    .chip:hover {
-      border-color: var(--accent);
-      color: var(--text);
-    }
+    .chip:hover { border-color: var(--accent); color: var(--text); }
 
-    /* Steps */
+    /* Progress 4 Sumber */
     .steps {
       display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-template-columns: repeat(4, minmax(0, 1fr));
       gap: 10px;
     }
     .step {
       background: var(--surface-2);
       border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 10px 12px;
+      border-radius: 11px;
+      padding: 11px 13px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      font-size: 0.83rem;
-      font-weight: 500;
+      gap: 8px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      transition: border-color 0.2s, background 0.2s;
     }
+    .step.loading { border-color: rgba(56, 189, 248, 0.45); background: rgba(56, 189, 248, 0.06); }
+    .step.done    { border-color: rgba(34, 197, 94, 0.35); }
+    .step.error   { border-color: rgba(239, 68, 68, 0.4); }
+
+    .step-name {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--muted-2);
+      flex-shrink: 0;
+    }
+    .step.loading .dot {
+      background: var(--accent);
+      box-shadow: 0 0 8px var(--accent);
+      animation: pulse 1s infinite ease-in-out;
+    }
+    .step.done .dot  { background: var(--ok); }
+    .step.skip .dot  { background: var(--warn); }
+    .step.error .dot { background: var(--err); }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.35; transform: scale(0.8); }
+    }
+
     .badge {
       padding: 3px 9px;
       border-radius: 999px;
-      font-size: 0.72rem;
+      font-size: 0.71rem;
       font-weight: 700;
       background: var(--surface);
       border: 1px solid var(--border);
       color: var(--muted);
+      white-space: nowrap;
     }
     .badge.loading { color: var(--accent); border-color: rgba(56, 189, 248, 0.45); background: rgba(56, 189, 248, 0.12); }
     .badge.done    { color: #86efac; border-color: rgba(34, 197, 94, 0.4); background: rgba(34, 197, 94, 0.12); }
     .badge.skip    { color: #fde68a; border-color: rgba(245, 158, 11, 0.4); background: rgba(245, 158, 11, 0.12); }
     .badge.error   { color: #fca5a5; border-color: rgba(239, 68, 68, 0.4); background: rgba(239, 68, 68, 0.12); }
 
-    /* Status footer (Elegan) */
+    /* Status footer */
     .status-footer {
       display: flex;
       flex-wrap: wrap;
-      align-items: flex-start;
+      align-items: center;
       justify-content: space-between;
       gap: 12px;
       margin-top: 12px;
@@ -264,7 +324,7 @@
       min-width: 240px;
       font-size: 0.78rem;
       color: var(--muted);
-      line-height: 1.6;
+      line-height: 1.65;
       display: flex;
       flex-direction: column;
       gap: 2px;
@@ -278,8 +338,8 @@
     .stat-pill {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
-      padding: 6px 12px;
+      gap: 7px;
+      padding: 7px 13px;
       border-radius: 10px;
       background: var(--surface-2);
       border: 1px solid var(--border);
@@ -288,18 +348,21 @@
     }
     .stat-pill strong {
       color: var(--text);
+      font-size: 0.88rem;
       font-weight: 700;
     }
-    .stat-pill.highlight strong {
-      color: var(--accent);
+    .stat-pill.highlight {
+      border-color: rgba(56, 189, 248, 0.3);
+      background: rgba(56, 189, 248, 0.08);
     }
+    .stat-pill.highlight strong { color: var(--accent); }
 
     .sisa-box {
       display: none;
       margin-top: 12px;
-      padding: 10px 12px;
-      border-radius: 9px;
-      background: rgba(245, 158, 11, 0.1);
+      padding: 10px 13px;
+      border-radius: 10px;
+      background: rgba(245, 158, 11, 0.09);
       border: 1px solid rgba(245, 158, 11, 0.35);
       color: #fde68a;
       font-size: 0.8rem;
@@ -322,16 +385,26 @@
       border-bottom: 1px solid var(--border);
     }
     .table-toolbar input {
-      max-width: 240px;
-      padding: 7px 10px;
+      max-width: 260px;
+      padding: 7px 11px;
       font-size: 0.8rem;
+      border-radius: 8px;
     }
-    .table-wrap { overflow-x: auto; }
+    .table-wrap {
+      overflow-x: auto;
+      max-height: 540px;
+      overflow-y: auto;
+    }
     table {
       width: 100%;
       border-collapse: collapse;
       font-size: 0.83rem;
-      min-width: 700px;
+      min-width: 720px;
+    }
+    thead {
+      position: sticky;
+      top: 0;
+      z-index: 2;
     }
     th, td {
       padding: 10px 14px;
@@ -340,15 +413,29 @@
       white-space: nowrap;
     }
     th {
-      background: var(--surface-2);
+      background: #141923;
       color: var(--muted);
-      font-size: 0.72rem;
+      font-size: 0.71rem;
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.05em;
     }
     tbody tr:last-child td { border-bottom: none; }
-    tbody tr:hover td { background: rgba(56, 189, 248, 0.05); }
+    tbody tr:hover td { background: rgba(56, 189, 248, 0.06); }
+    .src-tag {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 0.73rem;
+      font-weight: 600;
+      background: rgba(148, 163, 184, 0.12);
+      color: #cbd5e1;
+    }
+    .src-tag.Eksternal { background: rgba(56, 189, 248, 0.14); color: #7dd3fc; }
+    .src-tag.Bongkaran { background: rgba(34, 197, 94, 0.14); color: #86efac; }
+    .src-tag.Internal  { background: rgba(168, 85, 247, 0.14); color: #d8b4fe; }
+    .src-tag.Sumber4   { background: rgba(245, 158, 11, 0.14); color: #fde68a; }
+
     .resi-cell {
       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
       color: var(--accent);
@@ -360,7 +447,7 @@
     .empty-row td {
       text-align: center;
       color: var(--muted-2);
-      padding: 34px 14px;
+      padding: 38px 14px;
     }
 
     /* Toast */
@@ -368,25 +455,31 @@
       position: fixed;
       right: 16px;
       bottom: 16px;
-      background: #1e293b;
+      background: #172030;
       border: 1px solid var(--accent);
       color: var(--text);
-      padding: 10px 14px;
-      border-radius: 9px;
+      padding: 10px 15px;
+      border-radius: 10px;
       font-size: 0.82rem;
+      font-weight: 500;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
       opacity: 0;
-      transform: translateY(6px);
+      transform: translateY(8px);
       pointer-events: none;
       transition: all 0.2s;
       z-index: 99;
     }
     .toast.show { opacity: 1; transform: translateY(0); }
 
-    @media (max-width: 740px) {
-      .grid-filters, .steps { grid-template-columns: 1fr; }
+    @media (max-width: 900px) {
+      .steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 680px) {
+      .grid-filters { grid-template-columns: 1fr; }
+      .steps { grid-template-columns: 1fr; }
       .actions { flex-direction: column; align-items: stretch; }
       .btn-group { width: 100%; }
-      .btn-group button { flex: 1; }
+      .btn-group button { flex: 1; justify-content: center; }
       .table-toolbar input { max-width: 100%; }
       .stat-pills { width: 100%; justify-content: flex-end; }
     }
@@ -399,7 +492,7 @@
         <div class="brand-icon">🔍</div>
         <div>
           <h1>Cari Resi Multi-File</h1>
-          <p class="subtitle">Eksternal &rarr; Bongkaran &rarr; Internal (auto-sync Excel)</p>
+          <p class="subtitle">Eksternal • Bongkaran • Internal • Sumber4 — paralel &amp; auto-sync Excel</p>
         </div>
       </div>
       <div class="btn-group">
@@ -416,7 +509,10 @@
       <form id="searchForm">
         <div class="grid-filters">
           <div class="field full">
-            <label for="inputResi">NOMOR RESI (boleh banyak: pisahkan koma, spasi, atau enter)</label>
+            <div class="label-row">
+              <label for="inputResi">NOMOR RESI (banyak: pisahkan koma, spasi, atau enter)</label>
+              <span id="resiCounter" class="hint">0 resi</span>
+            </div>
             <textarea id="inputResi" placeholder="Contoh: ZXJB2603582305, WFGX26121600261"></textarea>
           </div>
           <div class="field">
@@ -428,7 +524,7 @@
             <input id="inputNopol" type="text" placeholder="Contoh: B 9265" />
           </div>
           <div class="field">
-            <label for="inputSheet">NAMA SHEET / TAB (bebas format tanggal)</label>
+            <label for="inputSheet">NAMA SHEET / TAB</label>
             <input id="inputSheet" type="text" placeholder="Contoh: 10 12 2026 atau 10 Des" />
           </div>
         </div>
@@ -439,9 +535,9 @@
             <button id="btnReset" class="btn-ghost" type="button">Reset</button>
           </div>
           <div class="btn-group">
-            <button id="btnCopyTsv" type="button" disabled>Copy Excel (TSV)</button>
+            <button id="btnCopyTsv" type="button" disabled>Copy Excel</button>
             <button id="btnCopyWa" type="button" disabled>Copy WA</button>
-            <button id="btnCsv" type="button" disabled>Download CSV</button>
+            <button id="btnCsv" type="button" disabled>CSV</button>
           </div>
         </div>
       </form>
@@ -454,12 +550,13 @@
 
     <section class="card">
       <div class="steps">
-        <div class="step"><span>1. Eksternal</span><span id="badge-Eksternal" class="badge">Siap</span></div>
-        <div class="step"><span>2. Bongkaran</span><span id="badge-Bongkaran" class="badge">Siap</span></div>
-        <div class="step"><span>3. Internal</span><span id="badge-Internal" class="badge">Siap</span></div>
+        <div id="step-Eksternal" class="step"><span class="step-name"><i class="dot"></i>Eksternal</span><span id="badge-Eksternal" class="badge">Siap</span></div>
+        <div id="step-Bongkaran" class="step"><span class="step-name"><i class="dot"></i>Bongkaran</span><span id="badge-Bongkaran" class="badge">Siap</span></div>
+        <div id="step-Internal" class="step"><span class="step-name"><i class="dot"></i>Internal</span><span id="badge-Internal" class="badge">Siap</span></div>
+        <div id="step-Sumber4" class="step"><span class="step-name"><i class="dot"></i>Sumber4</span><span id="badge-Sumber4" class="badge">Siap</span></div>
       </div>
       <div class="status-footer">
-        <div id="statusLog" class="status-log">Siap. Isi minimal satu filter lalu klik Cari Sekarang.</div>
+        <div id="statusLog" class="status-log">Siap. Isi filter lalu tekan Cari Sekarang (atau Ctrl + Enter).</div>
         <div class="stat-pills">
           <div class="stat-pill highlight"><span>Hasil</span> <strong id="summaryCount">0</strong></div>
           <div class="stat-pill"><span>Waktu</span> <strong id="timerBadge">0 dtk</strong></div>
@@ -467,7 +564,7 @@
       </div>
       <div id="sisaBox" class="sisa-box">
         <span id="sisaText"></span>
-        <button id="btnCopySisa" type="button">Copy Resi Belum Ketemu</button>
+        <button id="btnCopySisa" type="button">Copy Belum Ketemu</button>
       </div>
     </section>
 
@@ -500,7 +597,7 @@
   <div id="toast" class="toast"></div>
 
   <script>
-    const SUMBER_FILES = ['Eksternal', 'Bongkaran', 'Internal'];
+    const SUMBER_FILES = ['Eksternal', 'Bongkaran', 'Internal', 'Sumber4'];
     const DEFAULT_URL = 'https://script.google.com/macros/s/AKfycbzPYkP4eGV1MDJwJ57KCSiA3eRWFgTEb3Ls7c_5UaBZz7TrtUTI87grxctavWXLEpDz/exec';
     const KEY_URL = 'cari_resi_webapp_url';
     const KEY_HISTORY = 'cari_resi_history';
@@ -512,6 +609,7 @@
       btnSimpanUrl: document.getElementById('btnSimpanUrl'),
       form: document.getElementById('searchForm'),
       resi: document.getElementById('inputResi'),
+      resiCounter: document.getElementById('resiCounter'),
       gate: document.getElementById('inputGate'),
       nopol: document.getElementById('inputNopol'),
       sheet: document.getElementById('inputSheet'),
@@ -538,9 +636,20 @@
     let sedangMencari = false;
     let timerId = null;
 
-    // Init
     el.url.value = localStorage.getItem(KEY_URL) || DEFAULT_URL;
     renderHistory();
+
+    el.resi.addEventListener('input', () => {
+      const n = parseResi(el.resi.value).length;
+      el.resiCounter.textContent = `${n} resi`;
+    });
+
+    el.resi.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter' && !sedangMencari) {
+        e.preventDefault();
+        jalankanPencarian();
+      }
+    });
 
     el.btnToggleUrl.addEventListener('click', () => el.settingsPanel.classList.toggle('open'));
 
@@ -565,6 +674,7 @@
     el.btnReset.addEventListener('click', () => {
       if (sedangMencari) return;
       el.resi.value = '';
+      el.resiCounter.textContent = '0 resi';
       el.gate.value = '';
       el.nopol.value = '';
       el.sheet.value = '';
@@ -574,7 +684,7 @@
       renderTabel([]);
       resetProgress();
       el.timerBadge.textContent = '0 dtk';
-      el.statusLog.textContent = 'Siap. Isi minimal satu filter lalu klik Cari Sekarang.';
+      el.statusLog.textContent = 'Siap. Isi filter lalu tekan Cari Sekarang (atau Ctrl + Enter).';
       el.sisaBox.classList.remove('show');
     });
 
@@ -585,7 +695,7 @@
       if (!rows.length) return;
       const header = ['Tanggal', 'Sumber', 'Tab', 'Baris', 'Resi', 'Gate', 'Nopol'].join('\t');
       const body = rows.map(r => r.map(v => String(v ?? '')).join('\t')).join('\n');
-      salinTeks(header + '\n' + body, 'Tabel TSV disalin (siap paste ke Excel/Sheets).');
+      salinTeks(header + '\n' + body, 'Tabel TSV disalin (paste ke Excel/Sheets).');
     });
 
     el.btnCopyWa.addEventListener('click', () => {
@@ -651,31 +761,21 @@
       clearInterval(timerId);
       timerId = setInterval(() => {
         el.timerBadge.textContent = Math.floor((Date.now() - t0) / 1000) + ' dtk';
-      }, 500);
+      }, 250);
 
       let sisaResi = parseResi(rawResi);
       const modeResi = sisaResi.length > 0;
 
-      // Smart Routing: kalau semua resi depan 'Z', cari Internal paling duluan!
-      const semuaDepanZ = modeResi && sisaResi.every(r => r.toUpperCase().startsWith('Z'));
-      const urutanCari = semuaDepanZ
-        ? ['Internal', 'Eksternal', 'Bongkaran']
-        : SUMBER_FILES;
+      const logEls = {};
+      SUMBER_FILES.forEach((sumber) => {
+        const div = document.createElement('div');
+        div.textContent = `⏳ ${sumber}: sedang mencari...`;
+        el.statusLog.appendChild(div);
+        logEls[sumber] = div;
+      });
 
-      if (semuaDepanZ) {
-        tambahLog('⚡ Smart Routing: resi depan Z → langsung cek Internal duluan.');
-      }
-
-      for (const sumber of urutanCari) {
-        if (modeResi && sisaResi.length === 0) {
-          setBadge(sumber, 'skip', 'Dilewati');
-          tambahLog(`⏭ ${sumber}: dilewati (semua resi sudah ketemu).`);
-          continue;
-        }
-
-        setBadge(sumber, 'loading', 'Mencari...');
-        tambahLog(`⏳ ${sumber}: sedang mencari...`);
-
+      const tasks = SUMBER_FILES.map(async (sumber) => {
+        setStepState(sumber, 'loading', 'Mencari...');
         try {
           const qs = new URLSearchParams({
             file: sumber,
@@ -691,18 +791,44 @@
             hasilGlobal.push(...rows);
             renderTabel(hasilGlobal);
           }
-          if (Array.isArray(data.baris)) data.baris.forEach(m => tambahLog(m));
-          if (modeResi && Array.isArray(data.sisa)) sisaResi = data.sisa;
 
-          setBadge(sumber, 'done', `${rows.length} cocok`);
+          const infoBaris = (Array.isArray(data.baris) && data.baris[0])
+            ? data.baris[0]
+            : `✔ ${sumber}: ${rows.length} ketemu`;
+          logEls[sumber].textContent = infoBaris;
+
+          if (infoBaris.includes('ada update')) {
+            logEls[sumber].style.color = '#86efac';
+          } else if (infoBaris.includes('belum berubah')) {
+            logEls[sumber].style.color = '#93c5fd';
+          } else if (infoBaris.includes('gagal') || infoBaris.includes('❌')) {
+            logEls[sumber].style.color = '#fca5a5';
+          } else if (infoBaris.includes('belum diisi')) {
+            logEls[sumber].style.color = '#fde68a';
+            setStepState(sumber, 'skip', 'Belum diisi');
+            return rows;
+          }
+
+          setStepState(sumber, 'done', `${rows.length} cocok`);
+          return rows;
         } catch (err) {
-          setBadge(sumber, 'error', 'Gagal');
-          tambahLog(`❌ ${sumber}: gagal konek (${err.message}).`);
+          logEls[sumber].textContent = `❌ ${sumber}: gagal konek (${err.message}).`;
+          logEls[sumber].style.color = '#fca5a5';
+          setStepState(sumber, 'error', 'Gagal');
+          return [];
         }
+      });
+
+      await Promise.all(tasks);
+
+      if (modeResi) {
+        const ketemuSet = new Set(hasilGlobal.map(r => String(r[4] || '').toUpperCase()));
+        sisaResi = sisaResi.filter(k => !ketemuSet.has(k.toUpperCase()));
       }
 
       clearInterval(timerId);
-      el.timerBadge.textContent = Math.round((Date.now() - t0) / 1000) + ' dtk';
+      const durasi = ((Date.now() - t0) / 1000).toFixed(1);
+      el.timerBadge.textContent = `${durasi} dtk`;
 
       if (modeResi && sisaResi.length) {
         sisaGlobal = sisaResi;
@@ -751,7 +877,14 @@
         for (let i = 0; i < 7; i++) {
           const td = document.createElement('td');
           const val = row[i] !== undefined && row[i] !== '' ? String(row[i]) : '-';
-          td.textContent = val;
+          if (i === 1) {
+            const span = document.createElement('span');
+            span.className = `src-tag ${val}`;
+            span.textContent = val;
+            td.appendChild(span);
+          } else {
+            td.textContent = val;
+          }
           if (i === 3 || i === 5 || i === 6) td.className = 'center';
           if (i === 4 && val !== '-') {
             td.className = 'resi-cell';
@@ -767,21 +900,18 @@
       el.resultBody.appendChild(frag);
     }
 
-    function setBadge(sumber, cls, text) {
-      const b = document.getElementById(`badge-${sumber}`);
-      if (!b) return;
-      b.className = `badge ${cls || ''}`.trim();
-      b.textContent = text;
+    function setStepState(sumber, cls, text) {
+      const step = document.getElementById(`step-${sumber}`);
+      const badge = document.getElementById(`badge-${sumber}`);
+      if (step) step.className = `step ${cls || ''}`.trim();
+      if (badge) {
+        badge.className = `badge ${cls || ''}`.trim();
+        badge.textContent = text;
+      }
     }
 
     function resetProgress() {
-      SUMBER_FILES.forEach(s => setBadge(s, '', 'Siap'));
-    }
-
-    function tambahLog(text) {
-      const div = document.createElement('div');
-      div.textContent = text;
-      el.statusLog.appendChild(div);
+      SUMBER_FILES.forEach(s => setStepState(s, '', 'Siap'));
     }
 
     function setBusy(busy) {
@@ -817,6 +947,7 @@
         btn.textContent = item.label;
         btn.addEventListener('click', () => {
           el.resi.value = item.resi || '';
+          el.resiCounter.textContent = `${parseResi(el.resi.value).length} resi`;
           el.gate.value = item.gate || '';
           el.nopol.value = item.nopol || '';
           el.sheet.value = item.sheet || '';
@@ -838,7 +969,7 @@
       el.toast.textContent = msg;
       el.toast.classList.add('show');
       clearTimeout(showToast._t);
-      showToast._t = setTimeout(() => el.toast.classList.remove('show'), 2400);
+      showToast._t = setTimeout(() => el.toast.classList.remove('show'), 2200);
     }
   </script>
 </body>
