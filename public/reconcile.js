@@ -271,7 +271,7 @@
       showLoading('Menarik data scan JFS...', 'Membaca seluruh halaman berdasarkan filter rekonsiliasi...');
       const token = localStorage.getItem('token');
       const requestController = new AbortController();
-      const requestTimeout = setTimeout(() => requestController.abort(), 30000);
+      const requestTimeout = setTimeout(() => requestController.abort(), 45000);
       const response = await fetch('/api/jfs/reconcile-barscan', {
         method: 'POST',
         headers: {
@@ -293,6 +293,8 @@
 
       const allList = (json.records || []).map((row) => ({
         waybill: row.waybill,
+        mainWaybill: row.mainWaybill || '',
+        subKoliLabel: row.subKoliLabel || '',
         status: row.hasUnload ? 'sudah_bongkar' : 'belum_bongkar',
         namaBarang: row.namaBarang || '-',
         weight: Number(row.weight) || 0,
@@ -1286,7 +1288,7 @@
         const kw = filterState.keyword;
         const wbMatch = (item.waybill && item.waybill.toLowerCase().includes(kw)) ||
                         (item.mainWaybill && item.mainWaybill.toLowerCase().includes(kw));
-        const koliMatch = `${item.koli || 1} koli ${item.subKoliLabel ? 'koli ' + item.subKoliLabel : ''}`.toLowerCase().includes(kw);
+        const koliMatch = `${item.koli || 1} koli ${item.mainWaybill ? 'kolian ' : ''}${item.subKoliLabel ? 'koli ' + item.subKoliLabel : ''}`.toLowerCase().includes(kw);
         const nameMatch = item.namaBarang && item.namaBarang.toLowerCase().includes(kw);
         const originMatch = item.origin && item.origin.toLowerCase().includes(kw);
         const destMatch = item.destination && item.destination.toLowerCase().includes(kw);
@@ -1303,7 +1305,7 @@
 
       // Column Specific Filters
       if (reconcileColumnFilters.waybill) {
-        const wbTarget = `${item.waybill || ''} ${item.mainWaybill || ''} ${item.subKoliLabel || ''}`.toLowerCase();
+        const wbTarget = `${item.waybill || ''} ${item.mainWaybill || ''} ${item.mainWaybill ? 'kolian' : ''} ${item.subKoliLabel || ''}`.toLowerCase();
         if (!wbTarget.includes(reconcileColumnFilters.waybill)) return false;
       }
       if (reconcileColumnFilters.status) {
@@ -1457,6 +1459,9 @@
 
     pageItems.forEach((item, index) => {
       const tr = document.createElement('tr');
+      if (item.mainWaybill) {
+        tr.classList.add('is-kolian');
+      }
       const estPerKoli = item.koli > 1 && item.weight > 0 ? (item.weight / item.koli).toFixed(1) : null;
       const isBelumBongkar = item.status === 'belum_bongkar';
 
@@ -1530,7 +1535,12 @@
               </svg>
             </button>
           </div>
-          ${item.mainWaybill ? `<div style="font-size: 0.7rem; color: #f59e0b; margin-top: 2px;">${item.subKoliLabel ? `Koli ${escapeHtml(item.subKoliLabel)} • ` : ''}Utama: ${escapeHtml(item.mainWaybill)}</div>` : ''}
+          ${item.mainWaybill ? `
+            <div class="reconcile-kolian-badge">
+              <span>📦 KOLIAN${item.subKoliLabel ? ` #${escapeHtml(item.subKoliLabel)}` : ''}</span>
+              <span class="kolian-parent">• Induk: ${escapeHtml(item.mainWaybill)}</span>
+            </div>
+          ` : ''}
         </td>
         <td class="col-rec-status" data-label="Status">
           ${isBelumBongkar

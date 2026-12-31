@@ -242,6 +242,7 @@ app.get('/nine-code', (req, res) => res.redirect('/tools/nine-code.html'));
 app.get('/cv', (req, res) => res.redirect('/cv.html'));
 app.get('/tools/cv.html', (req, res) => res.redirect('/cv.html'));
 app.get('/cari-3-sheet', (req, res) => res.redirect('/cari-3-sheet.html'));
+app.get('/cari-resi', (req, res) => res.redirect('/cari-3-sheet.html'));
 
 app.get('/', (req, res) => {
   try { buildHtml(); } catch (e) { console.warn('⚠️ Build HTML warning:', e.message); }

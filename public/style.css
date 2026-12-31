@@ -19000,3 +19000,56 @@ table.fifo-matrix-table tfoot tr.tr-grand-total td {
     padding: 9px 12px;
   }
 }
+
+
+/* ==========================================================================
+   KOLIAN BADGE & HIGHLIGHT STYLES (DESKTOP & MOBILE)
+   ========================================================================== */
+
+.reconcile-kolian-badge {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 5px;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: rgba(245, 158, 11, 0.16);
+  border: 1px solid rgba(251, 191, 36, 0.45);
+  color: #fbbf24;
+  font-size: 0.71rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  width: fit-content;
+}
+
+.reconcile-kolian-badge .kolian-parent {
+  color: #fde68a;
+  font-weight: 600;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+.reconcile-table tbody tr.is-kolian {
+  background: linear-gradient(90deg, rgba(245, 158, 11, 0.08), rgba(15, 23, 42, 0.2));
+}
+
+.reconcile-table tbody tr.is-kolian td:first-child {
+  box-shadow: inset 3px 0 0 #f59e0b;
+}
+
+@media (max-width: 768px) {
+  .reconcile-table tbody tr.is-kolian {
+    border-color: rgba(251, 191, 36, 0.55) !important;
+    background: linear-gradient(145deg, rgba(120, 53, 15, 0.24), rgba(15, 23, 42, 0.88)) !important;
+    box-shadow: 0 6px 18px rgba(245, 158, 11, 0.14);
+  }
+
+  .reconcile-table tbody tr.is-kolian td:first-child {
+    box-shadow: none;
+  }
+
+  .reconcile-kolian-badge {
+    font-size: 0.69rem;
+    padding: 3px 7px;
+  }
+}

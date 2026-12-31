@@ -4,6 +4,7 @@ const ptoController = require('../controllers/ptoController');
 const { authMiddleware, requireRole } = require('../middleware/auth');
 
 router.post('/query', authMiddleware, ptoController.queryOrders);
+router.post('/bulk-check', authMiddleware, ptoController.bulkCheckOrders);
 router.get('/detail/:id', authMiddleware, ptoController.getOrderDetail);
 router.get('/config', authMiddleware, ptoController.getConfig);
 router.post('/config', authMiddleware, ptoController.saveConfig);

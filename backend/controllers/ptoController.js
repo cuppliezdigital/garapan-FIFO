@@ -1475,6 +1475,258 @@ exports.getSyncStatus = async (req, res) => {
   }
 };
 
+// Helper untuk mengekstrak main waybill 12-digit dari resi kolian (13-16 digit atau format 12digit-koli)
+function extractMainWaybill(term) {
+  if (!term) return term;
+  const clean = String(term).trim();
+  if (/^\d{13,16}$/.test(clean)) {
+    return clean.slice(0, 12);
+  }
+  const dashMatch = clean.match(/^(\d{12})[-_]\d+$/);
+  if (dashMatch) {
+    return dashMatch[1];
+  }
+  return clean;
+}
+
+// Bulk Check (Hybrid: DB pto_orders dulu, lalu Live JFS OMS API batch 20 untuk sisanya)
+exports.bulkCheckOrders = async (req, res) => {
+  try {
+    const {
+      waybillIds,
+      startDate,
+      endDate,
+      siteCode,
+      countryId = '1',
+      fastMode = true
+    } = req.body || {};
+
+    let rawTerms = [];
+    if (Array.isArray(waybillIds)) {
+      rawTerms = waybillIds.map(w => String(w || '').trim()).filter(Boolean);
+    } else if (typeof waybillIds === 'string') {
+      rawTerms = waybillIds.split(/[\r\n,;\s]+/).map(w => w.trim()).filter(Boolean);
+    }
+
+    const uniqueTerms = [];
+    const seenTerms = new Set();
+    for (const term of rawTerms) {
+      if (!seenTerms.has(term)) {
+        seenTerms.add(term);
+        uniqueTerms.push(term);
+      }
+      if (uniqueTerms.length >= 500) break;
+    }
+
+    if (uniqueTerms.length === 0) {
+      return res.json({
+        success: true,
+        records: [],
+        notFound: [],
+        stats: { requested: 0, fromDb: 0, fromApi: 0, notFoundCount: 0 }
+      });
+    }
+
+    await ensurePtoOrdersTable();
+
+    // Kumpulkan semua kandidat lookup (termasuk main waybill 12-digit untuk resi kolian)
+    const lookupSet = new Set();
+    for (const t of uniqueTerms) {
+      lookupSet.add(t);
+      const mainWb = extractMainWaybill(t);
+      if (mainWb && mainWb !== t) lookupSet.add(mainWb);
+    }
+    const allLookupKeys = Array.from(lookupSet);
+
+    const recordByKey = new Map();
+    let fromDbKeys = 0;
+
+    // 1. Cek DB lokal (pto_orders) terlebih dahulu - sangat cepat untuk nama barang & TLC
+    try {
+      const placeholders = allLookupKeys.map(() => '?').join(',');
+      const [dbRows] = await db.query(
+        `SELECT * FROM pto_orders WHERE waybill IN (${placeholders}) OR nomor_pesanan_pelanggan IN (${placeholders})`,
+        [...allLookupKeys, ...allLookupKeys]
+      );
+      for (const r of dbRows) {
+        const mapped = mapPtoDbRowToRecord(r);
+        if (mapped) {
+          mapped._source = 'db';
+          if (r.waybill && !recordByKey.has(r.waybill)) {
+            recordByKey.set(r.waybill, mapped);
+            fromDbKeys++;
+          }
+          if (r.nomor_pesanan_pelanggan && !recordByKey.has(r.nomor_pesanan_pelanggan)) {
+            recordByKey.set(r.nomor_pesanan_pelanggan, mapped);
+          }
+        }
+      }
+    } catch (dbErr) {
+      console.warn('bulkCheckOrders DB lookup warning:', dbErr.message);
+    }
+
+    // Tentukan term mana saja yang belum ketemu (baik exact maupun via main waybill 12-digit)
+    const missingTerms = uniqueTerms.filter(t => !recordByKey.has(t) && !recordByKey.has(extractMainWaybill(t)));
+
+    // 2. Query JFS OMS API hanya untuk resi yang belum ada di DB
+    let fromApiKeys = 0;
+    if (missingTerms.length > 0) {
+      const token = await getPtoToken();
+      const defaultSiteCode = await getScanSiteCode();
+      const effectiveSiteCode = (siteCode && String(siteCode).trim()) ? String(siteCode).trim().toUpperCase() : defaultSiteCode;
+
+      const now = new Date();
+      const defaultEnd = now.toISOString().slice(0, 10) + ' 23:59:59';
+      const past180 = new Date(now.getTime() - 180 * 24 * 60 * 60 * 1000);
+      const defaultStart = past180.toISOString().slice(0, 10) + ' 00:00:00';
+
+      const cleanStart = (startDate && String(startDate).trim()) ? String(startDate).trim() : defaultStart;
+      const cleanEnd = (endDate && String(endDate).trim()) ? String(endDate).trim() : defaultEnd;
+
+      // Untuk numerik & kolian, normalisasi ke main waybill 12-digit yang deduplicated agar batch 20 selalu akurat
+      const numericMainSet = new Set();
+      const otherTerms = [];
+      for (const t of missingTerms) {
+        const mainWb = extractMainWaybill(t);
+        if (/^\d{10,16}$/.test(mainWb)) {
+          numericMainSet.add(mainWb);
+        } else {
+          otherTerms.push(t);
+        }
+      }
+      const numericAwbs = Array.from(numericMainSet);
+
+      if (numericAwbs.length > 0) {
+        const chunks = [];
+        for (let i = 0; i < numericAwbs.length; i += 20) {
+          chunks.push(numericAwbs.slice(i, i + 20));
+        }
+
+        await mapConcurrent(chunks, 4, async (chunk) => {
+          try {
+            const awbPayload = {
+              siteCode: effectiveSiteCode || 'JKT99A',
+              startDate: cleanStart,
+              endDate: cleanEnd,
+              p_billType: 1,
+              p_billNo: chunk.join(','),
+              current: 1,
+              size: Math.max(20, chunk.length * 2),
+              lowerSiteQuery: true,
+              countryId: String(countryId)
+            };
+            const apiRes = await makeJfsPtoRequest('/customerplatform/omsOrderStatus/statusQuery', 'POST', JSON.stringify(awbPayload), token).catch(() => null);
+            if (apiRes && (apiRes.code === 1 || apiRes.succ === true) && apiRes.data?.records?.length > 0) {
+              for (const r of apiRes.data.records) {
+                r._source = 'api';
+                if (r.waybillId && !recordByKey.has(r.waybillId)) {
+                  recordByKey.set(r.waybillId, r);
+                  fromApiKeys++;
+                }
+                if (r.customerOrderNo && !recordByKey.has(r.customerOrderNo)) {
+                  recordByKey.set(r.customerOrderNo, r);
+                }
+                if (r.customerOrderId && !recordByKey.has(r.customerOrderId)) {
+                  recordByKey.set(r.customerOrderId, r);
+                }
+              }
+            }
+          } catch (err) {
+            console.warn('bulkCheckOrders batch warning:', err.message);
+          }
+        });
+      }
+
+      // Query untuk nomor pesanan marketplace (non-numerik) atau jika fastMode=false
+      const stillMissing = fastMode
+        ? otherTerms.filter(t => !recordByKey.has(t))
+        : missingTerms.filter(t => !recordByKey.has(t) && !recordByKey.has(extractMainWaybill(t)));
+
+      if (stillMissing.length > 0) {
+        await mapConcurrent(stillMissing, 4, async (wb) => {
+          try {
+            const candidateWb = extractMainWaybill(wb);
+            const isOrderFmt = /[a-zA-Z]/.test(candidateWb);
+            const billTypes = isOrderFmt ? [3, 1] : [1, 3];
+            for (const bt of billTypes) {
+              const awbPayload = {
+                siteCode: effectiveSiteCode || 'JKT99A',
+                startDate: cleanStart,
+                endDate: cleanEnd,
+                p_billType: bt,
+                p_billNo: candidateWb,
+                current: 1,
+                size: 20,
+                lowerSiteQuery: true,
+                countryId: String(countryId)
+              };
+              const apiRes = await makeJfsPtoRequest('/customerplatform/omsOrderStatus/statusQuery', 'POST', JSON.stringify(awbPayload), token).catch(() => null);
+              if (apiRes && (apiRes.code === 1 || apiRes.succ === true) && apiRes.data?.records?.length > 0) {
+                for (const r of apiRes.data.records) {
+                  r._source = 'api';
+                  if (r.waybillId && !recordByKey.has(r.waybillId)) {
+                    recordByKey.set(r.waybillId, r);
+                    fromApiKeys++;
+                  }
+                  if (r.customerOrderNo && !recordByKey.has(r.customerOrderNo)) {
+                    recordByKey.set(r.customerOrderNo, r);
+                  }
+                  if (r.customerOrderId && !recordByKey.has(r.customerOrderId)) {
+                    recordByKey.set(r.customerOrderId, r);
+                  }
+                }
+                break;
+              }
+            }
+          } catch (_) {}
+        });
+      }
+    }
+
+    // Petakan hasil kembali ke setiap term yang dicari user (termasuk setiap resi kolian)
+    const finalRecords = [];
+    const notFound = [];
+    let fromDbCount = 0;
+    let fromApiCount = 0;
+
+    for (const term of uniqueTerms) {
+      const mainWb = extractMainWaybill(term);
+      const matchedRecord = recordByKey.get(term) || recordByKey.get(mainWb);
+      if (matchedRecord) {
+        const isSubKoli = mainWb !== term && matchedRecord.waybillId === mainWb;
+        const outRecord = isSubKoli
+          ? {
+              ...matchedRecord,
+              id: matchedRecord.id || mainWb,
+              waybillId: term,
+              mainWaybillId: mainWb
+            }
+          : matchedRecord;
+        finalRecords.push(outRecord);
+        if (matchedRecord._source === 'db') fromDbCount++;
+        else fromApiCount++;
+      } else {
+        notFound.push(term);
+      }
+    }
+
+    res.json({
+      success: true,
+      records: finalRecords,
+      notFound,
+      stats: {
+        requested: uniqueTerms.length,
+        fromDb: fromDbCount,
+        fromApi: fromApiCount,
+        notFoundCount: notFound.length
+      }
+    });
+  } catch (err) {
+    console.error('bulkCheckOrders error:', err);
+    res.status(500).json({ success: false, error: 'Gagal bulk check PTO: ' + err.message });
+  }
+};
+
 exports.syncPtoOrdersAutomatically = syncPtoOrdersAutomatically;
 exports.initPtoScheduler = initPtoScheduler;
 

@@ -9,7 +9,10 @@ let ptoState = {
   totalRecords: 0,
   records: [],
   selectedRecord: null,
-  isLoading: false
+  isLoading: false,
+  bulkMode: false,
+  bulkAborted: false,
+  notFound: []
 };
 
 let ptoColFilters = {};
@@ -159,9 +162,202 @@ async function fetchPtoConfig() {
   }
 }
 
+function parsePtoWaybillTerms(raw) {
+  if (!raw || typeof raw !== 'string') return [];
+  const tokens = raw.split(/[\r\n,;\s]+/).map(t => t.trim()).filter(Boolean);
+  const seen = new Set();
+  const unique = [];
+  for (const t of tokens) {
+    if (!seen.has(t)) {
+      seen.add(t);
+      unique.push(t);
+    }
+  }
+  return unique;
+}
+
+function changePtoPage(targetPage) {
+  if (ptoState.bulkMode) {
+    const filteredCount = getFilteredPtoRecords().length;
+    const totalPages = Math.max(1, Math.ceil(filteredCount / ptoState.size));
+    ptoState.current = Math.max(1, Math.min(targetPage, totalPages));
+    ptoState.totalPages = totalPages;
+    renderPtoTable();
+    updatePtoKpis();
+    renderPtoPagination();
+    return;
+  }
+  executePtoQuery(targetPage);
+}
+
+async function executePtoBulkCheck(terms) {
+  const BATCH_SIZE = 200;
+  const totalTerms = terms.length;
+  const totalBatches = Math.ceil(totalTerms / BATCH_SIZE);
+
+  ptoState.isLoading = true;
+  ptoState.bulkMode = true;
+  ptoState.bulkAborted = false;
+  ptoState.current = 1;
+  ptoState.size = parseInt(document.getElementById('ptoPageSize')?.value, 10) || 100;
+  ptoState.records = [];
+  ptoState.notFound = [];
+  ptoState.totalRecords = 0;
+  ptoState.totalPages = 1;
+
+  const btnSubmit = document.getElementById('btnSubmitPtoQuery');
+  const origBtnHtml = btnSubmit ? btnSubmit.innerHTML : '';
+  if (btnSubmit) {
+    btnSubmit.disabled = true;
+    btnSubmit.innerHTML = '<span>Memproses Bulk Check...</span>';
+  }
+
+  const panel = document.getElementById('ptoBulkProgressPanel');
+  const bar = document.getElementById('ptoBulkProgressBar');
+  const textEl = document.getElementById('ptoBulkProgressText');
+  const btnStop = document.getElementById('btnStopPtoBulk');
+  const btnCopyNotFound = document.getElementById('btnCopyPtoNotFound');
+  const notFoundCountEl = document.getElementById('ptoBulkNotFoundCount');
+
+  if (panel) panel.classList.remove('hidden');
+  if (bar) bar.style.width = '0%';
+  if (btnStop) {
+    btnStop.disabled = false;
+    btnStop.classList.remove('hidden');
+  }
+  if (btnCopyNotFound) btnCopyNotFound.classList.add('hidden');
+  if (notFoundCountEl) notFoundCountEl.textContent = '0';
+
+  const startVal = document.getElementById('ptoStartDate')?.value;
+  const endVal = document.getElementById('ptoEndDate')?.value;
+  const siteVal = document.getElementById('ptoSiteCode')?.value.trim();
+  const startDate = startVal ? `${startVal} 00:00:00` : undefined;
+  const endDate = endVal ? `${endVal} 23:59:59` : undefined;
+  const token = getToken();
+
+  const seenWaybills = new Set();
+  let totalFromDb = 0;
+  let totalFromApi = 0;
+  let processed = 0;
+  const t0 = performance.now();
+
+  try {
+    for (let b = 0; b < totalBatches; b++) {
+      if (ptoState.bulkAborted) break;
+
+      const batch = terms.slice(b * BATCH_SIZE, (b + 1) * BATCH_SIZE);
+      if (textEl) {
+        textEl.textContent = `Batch ${b + 1}/${totalBatches} • Diproses: ${formatPtoNumber(processed)} / ${formatPtoNumber(totalTerms)} • Ketemu: ${formatPtoNumber(ptoState.records.length)} (DB: ${formatPtoNumber(totalFromDb)}, API: ${formatPtoNumber(totalFromApi)})`;
+      }
+
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 45000);
+      let res;
+      try {
+        res = await fetch('/api/pto/bulk-check', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            ...(token ? { Authorization: `Bearer ${token}` } : {})
+          },
+          body: JSON.stringify({
+            waybillIds: batch,
+            startDate,
+            endDate,
+            siteCode: siteVal || 'JKT99A',
+            fastMode: true
+          }),
+          signal: controller.signal
+        });
+      } finally {
+        clearTimeout(timeout);
+      }
+
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
+        throw new Error(errData.error || `HTTP ${res.status} pada batch ${b + 1}`);
+      }
+
+      const json = await res.json();
+      if (!json.success) {
+        throw new Error(json.error || `Gagal pada batch ${b + 1}`);
+      }
+
+      if (Array.isArray(json.records)) {
+        for (const r of json.records) {
+          if (r.waybillId && !seenWaybills.has(r.waybillId)) {
+            seenWaybills.add(r.waybillId);
+            ptoState.records.push(r);
+          }
+        }
+      }
+      if (Array.isArray(json.notFound)) {
+        ptoState.notFound.push(...json.notFound);
+      }
+      if (json.stats) {
+        totalFromDb += json.stats.fromDb || 0;
+        totalFromApi += json.stats.fromApi || 0;
+      }
+
+      processed += batch.length;
+      const pct = Math.round((processed / totalTerms) * 100);
+      if (bar) bar.style.width = `${pct}%`;
+
+      ptoState.totalRecords = ptoState.records.length;
+      ptoState.totalPages = Math.max(1, Math.ceil(ptoState.records.length / ptoState.size));
+
+      const elapsed = (performance.now() - t0) / 1000;
+      const respTimeEl = document.getElementById('ptoKpiResponseTime');
+      if (respTimeEl) respTimeEl.textContent = `${elapsed.toFixed(1)}s`;
+
+      renderPtoTable();
+      updatePtoKpis();
+      renderPtoPagination();
+    }
+
+    if (textEl) {
+      const statusPrefix = ptoState.bulkAborted ? '⏹ Dihentikan' : '✅ Selesai';
+      textEl.textContent = `${statusPrefix} • Diproses: ${formatPtoNumber(processed)} / ${formatPtoNumber(totalTerms)} • Ketemu: ${formatPtoNumber(ptoState.records.length)} (DB: ${formatPtoNumber(totalFromDb)}, API: ${formatPtoNumber(totalFromApi)}) • Tidak Ketemu: ${formatPtoNumber(ptoState.notFound.length)}`;
+    }
+    if (ptoState.notFound.length > 0 && btnCopyNotFound && notFoundCountEl) {
+      notFoundCountEl.textContent = formatPtoNumber(ptoState.notFound.length);
+      btnCopyNotFound.classList.remove('hidden');
+    }
+    showAppAlert(
+      `${ptoState.bulkAborted ? '⏹ Bulk check dihentikan' : '✅ Bulk check selesai'}: ${formatPtoNumber(ptoState.records.length)} ketemu, ${formatPtoNumber(ptoState.notFound.length)} tidak ketemu.`,
+      false
+    );
+  } catch (err) {
+    console.error('executePtoBulkCheck error:', err);
+    if (textEl) {
+      textEl.textContent = `❌ Error: ${err.message} (Sementara ketemu: ${formatPtoNumber(ptoState.records.length)})`;
+    }
+    showAppAlert(`Bulk check terhenti: ${err.message}`, true);
+  } finally {
+    ptoState.isLoading = false;
+    if (btnStop) btnStop.classList.add('hidden');
+    if (btnSubmit) {
+      btnSubmit.disabled = false;
+      btnSubmit.innerHTML = origBtnHtml;
+    }
+  }
+}
+
 // 3. Main Query Function (Pelacakan Total Order)
 async function executePtoQuery(targetPage = 1) {
   if (ptoState.isLoading) return;
+
+  const rawSearchVal = document.getElementById('ptoWaybillSearch')?.value.trim() || '';
+  const parsedTerms = parsePtoWaybillTerms(rawSearchVal);
+  const hasWildcard = parsedTerms.some(t => /[*%]|\.{2,}/.test(t));
+  if (targetPage === 1 && parsedTerms.length > 50 && !hasWildcard) {
+    return executePtoBulkCheck(parsedTerms);
+  }
+
+  ptoState.bulkMode = false;
+  const bulkPanel = document.getElementById('ptoBulkProgressPanel');
+  if (bulkPanel) bulkPanel.classList.add('hidden');
+
   ptoState.isLoading = true;
 
   const btnSubmit = document.getElementById('btnSubmitPtoQuery');
@@ -474,8 +670,16 @@ function renderPtoTable() {
   }
 
   const startIdx = (ptoState.current - 1) * ptoState.size;
+  const pageRecords = ptoState.bulkMode
+    ? filteredRecords.slice(startIdx, startIdx + ptoState.size)
+    : filteredRecords;
 
-  tbody.innerHTML = filteredRecords.map((r, idx) => {
+  if (ptoState.bulkMode) {
+    ptoState.totalRecords = filteredRecords.length;
+    ptoState.totalPages = Math.max(1, Math.ceil(filteredRecords.length / ptoState.size));
+  }
+
+  tbody.innerHTML = pageRecords.map((r, idx) => {
     const rowNum = startIdx + idx + 1;
     const awb = r.waybillId || '-';
     const goods = r.goodsName || '-';
@@ -566,12 +770,12 @@ function renderPtoTable() {
           <span style="font-weight: 700; color: #fbbf24; font-size: 0.8rem;">${codFormatted}</span>
         </td>
         <td style="text-align: center;">
-          <button type="button" class="btn-pto-view-detail" onclick="openPtoOrderDetail('${escPtoHtml(r.id)}', ${idx})" title="Lihat Rincian Lengkap">Detail</button>
+          <button type="button" class="btn-pto-view-detail" onclick="openPtoOrderDetail('${escPtoHtml(r.id)}', null)" title="Lihat Rincian Lengkap">Detail</button>
         </td>
       </tr>
     `;
   }).join('');
-  renderPtoMobileCards(filteredRecords);
+  renderPtoMobileCards(pageRecords);
 }
 
 // 6. Render Pagination Controls
@@ -625,7 +829,7 @@ function renderPtoPagination() {
 
     for (let p = startPage; p <= endPage; p++) {
       pages.push(`
-        <button type="button" class="btn-page ${p === current ? 'active' : ''}" onclick="executePtoQuery(${p})">${p}</button>
+        <button type="button" class="btn-page ${p === current ? 'active' : ''}" onclick="changePtoPage(${p})">${p}</button>
       `);
     }
     pageNumbers.innerHTML = pages.join('');
@@ -1307,6 +1511,23 @@ function initPtoEventListeners() {
     });
   }
 
+  const btnStopBulk = document.getElementById('btnStopPtoBulk');
+  if (btnStopBulk) {
+    btnStopBulk.addEventListener('click', () => {
+      ptoState.bulkAborted = true;
+      btnStopBulk.disabled = true;
+    });
+  }
+
+  const btnCopyNotFound = document.getElementById('btnCopyPtoNotFound');
+  if (btnCopyNotFound) {
+    btnCopyNotFound.addEventListener('click', () => {
+      if (!ptoState.notFound || ptoState.notFound.length === 0) return;
+      navigator.clipboard.writeText(ptoState.notFound.join('\n'));
+      showAppAlert(`✅ ${formatPtoNumber(ptoState.notFound.length)} resi yang tidak ketemu disalin ke clipboard.`);
+    });
+  }
+
   // Export Excel
   const btnExport = document.getElementById('btnExportPtoExcel');
   if (btnExport) btnExport.addEventListener('click', exportPtoToExcel);
@@ -1352,10 +1573,10 @@ function initPtoEventListeners() {
   const btnNext = document.getElementById('btnPtoNextPage');
   const btnLast = document.getElementById('btnPtoLastPage');
 
-  if (btnFirst) btnFirst.addEventListener('click', () => executePtoQuery(1));
-  if (btnPrev) btnPrev.addEventListener('click', () => executePtoQuery(Math.max(1, ptoState.current - 1)));
-  if (btnNext) btnNext.addEventListener('click', () => executePtoQuery(Math.min(ptoState.totalPages, ptoState.current + 1)));
-  if (btnLast) btnLast.addEventListener('click', () => executePtoQuery(ptoState.totalPages));
+  if (btnFirst) btnFirst.addEventListener('click', () => changePtoPage(1));
+  if (btnPrev) btnPrev.addEventListener('click', () => changePtoPage(Math.max(1, ptoState.current - 1)));
+  if (btnNext) btnNext.addEventListener('click', () => changePtoPage(Math.min(ptoState.totalPages, ptoState.current + 1)));
+  if (btnLast) btnLast.addEventListener('click', () => changePtoPage(ptoState.totalPages));
 }
 
 // Auto-run if DOM loaded

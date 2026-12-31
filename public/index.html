@@ -10,14 +10,14 @@
     <link rel="apple-touch-icon" href="jt_cargo_icon_green.png" />
     <link rel="manifest" href="manifest.json" />
     <meta name="theme-color" content="#00B075" />
-    <link rel="stylesheet" href="style.css?v=2.9.10" />
+    <link rel="stylesheet" href="style.css?v=2.9.11" />
     <link rel="stylesheet" href="themes-retro.css?v=2.9.5" />
     <script src="vendor/xlsx.full.min.js"></script>
     <script src="script.js?v=2.9.8" defer></script>
     <script src="monitoring-view.js?v=2.9.0" defer></script>
     <script src="branding.js?v=2.7.2" defer></script>
     <script src="scanner.js?v=2.7.2" defer></script>
-    <script src="reconcile.js?v=2.7.6" defer></script>
+    <script src="reconcile.js?v=2.7.8" defer></script>
     <script src="jfs.js?v=2.7.2" defer></script>
     <script src="kendaraan.js?v=2.8.5" defer></script>
     <script src="feishu.js?v=2.8.5" defer></script>
@@ -2047,6 +2047,9 @@
                           <span>Tarik &amp; Rekonsiliasi JFS</span>
                         </button>
                       </div>
+                      <p style="margin: 8px 0 0; font-size: 0.75rem; color: #94a3b8;">
+                        Tips: Masukkan <strong>Nomor Resi Tugas</strong> atau <strong>Nomor Resi AWB</strong> untuk menarik seluruh scan muat &amp; bongkar secara lengkap (tanpa filter keduanya, JFS hanya mengembalikan scan gudang/segel di gateway).
+                      </p>
                     </div>
                   </div>
                 </div>
@@ -3105,6 +3108,27 @@
   </div>
   </form>
   </div>
+              <!-- BULK CHECK PROGRESS PANEL (OTOMATIS MUNCUL SAAT CEK > 50 AWB) -->
+              <div id="ptoBulkProgressPanel" class="hidden" style="margin: 12px 0; padding: 14px 16px; border-radius: 12px; background: rgba(15, 23, 42, 0.85); border: 1px solid rgba(56, 189, 248, 0.35);">
+                <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 8px;">
+                  <div style="display: flex; align-items: center; gap: 8px;">
+                    <span style="font-weight: 700; color: #38bdf8; font-size: 0.9rem;">⚡ Mode Bulk Check AWB</span>
+                    <span id="ptoBulkProgressText" style="font-size: 0.82rem; color: #cbd5e1;">Menyiapkan batch...</span>
+                  </div>
+                  <div style="display: flex; align-items: center; gap: 8px;">
+                    <button type="button" id="btnCopyPtoNotFound" class="btn-pto-tool hidden" style="padding: 5px 10px; font-size: 0.78rem; border-color: rgba(251, 191, 36, 0.4); color: #fbbf24;">
+                      Copy Tidak Ketemu (<span id="ptoBulkNotFoundCount">0</span>)
+                    </button>
+                    <button type="button" id="btnStopPtoBulk" class="btn-pto-secondary" style="padding: 5px 12px; font-size: 0.78rem; border-color: rgba(244, 63, 94, 0.5); color: #fb7185;">
+                      Stop
+                    </button>
+                  </div>
+                </div>
+                <div style="width: 100%; height: 8px; background: rgba(30, 41, 59, 0.9); border-radius: 999px; overflow: hidden;">
+                  <div id="ptoBulkProgressBar" style="width: 0%; height: 100%; background: linear-gradient(90deg, #0ea5e9, #22d3ee); transition: width 0.2s ease;"></div>
+                </div>
+              </div>
+
               <!-- KPI STAT STRIP -->
               <div class="pto-kpi-strip">
                 <div class="pto-kpi-item">

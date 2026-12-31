@@ -1,6 +1,13 @@
 const https = require('https');
+const zlib = require('zlib');
 const db = require('../config/db');
 const monitoringService = require('./monitoringService');
+
+const jfsHttpsAgent = new https.Agent({
+  keepAlive: true,
+  maxSockets: 16,
+  keepAliveMsecs: 30000,
+});
 
 let syncIntervalTimer = null;
 let isSyncInProgress = false;
@@ -179,11 +186,13 @@ function requestJfsApi(token, payload, sqlCode = 'realtime_inv_man_dtl', customR
     const options = {
       hostname: 'jfsgw.jtcargo.co.id',
       port: 443,
+      agent: jfsHttpsAgent,
       path: `/jfs-report-leader/report/dynamicReport/findByPagination?sqlCode=${encodeURIComponent(sqlCode)}&dcr_key=57b048fb-bc8c-4d24-982b-a750b7ce8693`,
       method: 'POST',
       headers: {
         'accept': 'application/json, text/plain, */*',
-        'cache-control': 'max-age=2, must-revalidate',
+        'accept-encoding': 'gzip, deflate',
+        'cache-control': 'no-cache',
         'authtoken': token,
         'content-type': 'application/json;charset=UTF-8',
         'lang': 'ID',
@@ -197,9 +206,18 @@ function requestJfsApi(token, payload, sqlCode = 'realtime_inv_man_dtl', customR
     };
 
     const req = https.request(options, (res) => {
-      let rawData = '';
-      res.on('data', (chunk) => { rawData += chunk; });
-      res.on('end', () => {
+      const encoding = String(res.headers['content-encoding'] || '').toLowerCase();
+      let stream = res;
+      if (encoding === 'gzip') {
+        stream = res.pipe(zlib.createGunzip());
+      } else if (encoding === 'deflate') {
+        stream = res.pipe(zlib.createInflate());
+      }
+
+      const chunks = [];
+      stream.on('data', (chunk) => { chunks.push(chunk); });
+      stream.on('end', () => {
+        const rawData = Buffer.concat(chunks).toString('utf8');
         if (res.statusCode === 401) {
           return reject(new Error('Token JFS tidak valid atau telah kedaluwarsa (HTTP 401). Silakan perbarui JFS Auth Token.'));
         }
@@ -215,6 +233,9 @@ function requestJfsApi(token, payload, sqlCode = 'realtime_inv_man_dtl', customR
         } catch (parseErr) {
           reject(new Error(`Gagal membaca respon JFS: ${parseErr.message}`));
         }
+      });
+      stream.on('error', (err) => {
+        reject(new Error(`Gagal mendekompresi respon JFS: ${err.message}`));
       });
     });
 
@@ -444,14 +465,16 @@ async function fetchJfsBarscanForReconciliation(filters = {}) {
   const scanSite = String(filters.scanSite || cfg.scanSiteCode || 'JKT99A').trim();
   const transferCode = String(filters.transferCode || '').trim();
   const waybillNo = String(filters.waybillNo || '').trim();
-  const size = Math.min(1000, Math.max(20, parseInt(filters.size, 10) || 500));
+  const size = Math.min(1000, Math.max(20, parseInt(filters.size, 10) || 1000));
 
-  const cacheKey = JSON.stringify({ beginDate, endDate, scanSite, transferCode, waybillNo, size });
-  const reconcileCache = global.__jfsReconcileCache || new Map();
-  global.__jfsReconcileCache = reconcileCache;
-  const cached = reconcileCache.get(cacheKey);
-  if (cached && Date.now() - cached.createdAt < 30000) {
-    return cached.result;
+  let queryBilNos = [];
+  if (waybillNo) {
+    queryBilNos = [waybillNo];
+    if (/^\d{12}$/.test(waybillNo)) {
+      for (let idx = 1; idx <= 20; idx++) {
+        queryBilNos.push(`${waybillNo}${String(idx).padStart(3, '0')}`);
+      }
+    }
   }
 
   const basePayload = {
@@ -460,7 +483,7 @@ async function fetchJfsBarscanForReconciliation(filters = {}) {
     scanSite,
     sortName: 'scanDate',
     sortOrder1: 'asc1',
-    bilNos: waybillNo ? [waybillNo] : [],
+    bilNos: queryBilNos,
     querySub: '',
     reachAddressList: [],
     sendSites: [],
@@ -470,44 +493,51 @@ async function fetchJfsBarscanForReconciliation(filters = {}) {
     countryId: '1',
   };
 
-  let total = 0;
-  const records = [];
-  if (!waybillNo && !transferCode) {
-    try {
-      const countPayload = { ...basePayload, current: 1, size: 10 };
-      const countResult = await requestJfsApi(cfg.authtoken, countPayload, 'realtime_barscan_query', 'scanQueryConstantlyNew|businessIndicatorIndex');
-      total = Number(countResult?.data?.total || 0);
-    } catch (err) {
-      console.warn('[JFS Reconciliation] Count gagal, memakai fallback pagination:', err.message);
-    }
-  }
+  // Fetch halaman 1 terlebih dahulu untuk mendapatkan data + total aktual dalam 1 request
+  const firstResult = await requestJfsApi(cfg.authtoken, {
+    ...basePayload,
+    current: 1,
+    size,
+  }, 'realtime_barscan_query', 'scanQueryConstantlyNew|businessIndicatorIndex');
 
-  const calculatedPages = total > 0 ? Math.ceil(total / size) : 50;
-  const totalPages = waybillNo || transferCode ? 1 : Math.min(calculatedPages, 6);
+  const firstRecords = firstResult?.data?.records || [];
+  const total = Number(firstResult?.data?.total || firstRecords.length || 0);
+  const records = [...firstRecords];
 
-  for (let startPage = 1; startPage <= totalPages; startPage += 4) {
-    const pageNumbers = [];
-    for (let page = startPage; page < startPage + 4 && page <= totalPages; page++) {
-      pageNumbers.push(page);
-    }
+  const calculatedPages = total > 0 ? Math.ceil(total / size) : 1;
+  const maxAllowedPages = waybillNo || transferCode ? 30 : 20;
+  const totalPages = Math.min(calculatedPages, maxAllowedPages);
 
-    const pageResults = await Promise.all(pageNumbers.map(async (page) => {
-      try {
-        const result = await requestJfsApi(cfg.authtoken, {
-          ...basePayload,
-          current: page,
-          size,
-        }, 'realtime_barscan_query', 'scanQueryConstantlyNew|businessIndicatorIndex');
-        return result?.data?.records || [];
-      } catch (err) {
-        console.warn(`[JFS Reconciliation] Halaman ${page} gagal: ${err.message}`);
-        return [];
+  if (totalPages >= 2) {
+    const remainingPages = Array.from({ length: totalPages - 1 }, (_, idx) => idx + 2);
+    const resultsByPage = new Map();
+    const CONCURRENCY = 8;
+    let cursor = 0;
+
+    async function worker() {
+      while (cursor < remainingPages.length) {
+        const page = remainingPages[cursor++];
+        try {
+          const result = await requestJfsApi(cfg.authtoken, {
+            ...basePayload,
+            current: page,
+            size,
+          }, 'realtime_barscan_query', 'scanQueryConstantlyNew|businessIndicatorIndex');
+          resultsByPage.set(page, result?.data?.records || []);
+        } catch (err) {
+          console.warn(`[JFS Reconciliation] Halaman ${page} gagal: ${err.message}`);
+          resultsByPage.set(page, []);
+        }
       }
-    }));
+    }
 
-    for (const pageRecords of pageResults) {
-      records.push(...pageRecords);
-      if (pageRecords.length === 0 && total === 0) break;
+    await Promise.all(
+      Array.from({ length: Math.min(CONCURRENCY, remainingPages.length) }, () => worker())
+    );
+
+    for (const page of remainingPages) {
+      const pageRecords = resultsByPage.get(page) || [];
+      if (pageRecords.length) records.push(...pageRecords);
     }
   }
 
@@ -525,24 +555,30 @@ async function fetchJfsBarscanForReconciliation(filters = {}) {
     uniqueMap.get(waybill).push(record);
   }
 
-  let stuckMap = new Map();
-  if (!waybillNo && !transferCode) {
-    try {
-      const waybillList = Array.from(uniqueMap.keys());
-      if (waybillList.length > 0) {
-        const placeholders = waybillList.map(() => '?').join(', ');
-        const [stuckRows] = await db.query(
-          `SELECT waybill, nama_barang, weight, package_number, outlet_asal, outlet, tlc, stuck, status
-           FROM monitoring_stuck
-           WHERE waybill IN (${placeholders})
-           LIMIT ?`,
-          [...waybillList, waybillList.length]
-        );
-        stuckMap = new Map(stuckRows.map((row) => [String(row.waybill || '').trim(), row]));
-      }
-    } catch (err) {
-      console.warn('[JFS Reconciliation] Tabel monitoring_stuck belum tersedia:', err.message);
+  const stuckMap = new Map();
+  try {
+    const lookupKeys = new Set();
+    for (const wb of uniqueMap.keys()) {
+      lookupKeys.add(wb);
+      if (/^\d{15}$/.test(wb)) lookupKeys.add(wb.slice(0, 12));
     }
+    const waybillList = Array.from(lookupKeys);
+    const CHUNK = 1000;
+    for (let i = 0; i < waybillList.length; i += CHUNK) {
+      const batch = waybillList.slice(i, i + CHUNK);
+      const placeholders = batch.map(() => '?').join(', ');
+      const [stuckRows] = await db.query(
+        `SELECT waybill, nama_barang, weight, package_number, outlet_asal, outlet, tlc, stuck, status
+         FROM monitoring_stuck
+         WHERE waybill IN (${placeholders})`,
+        batch
+      );
+      for (const row of stuckRows) {
+        stuckMap.set(String(row.waybill || '').trim(), row);
+      }
+    }
+  } catch (err) {
+    console.warn('[JFS Reconciliation] Tabel monitoring_stuck belum tersedia:', err.message);
   }
 
   const reconciliation = [];
@@ -555,13 +591,28 @@ async function fetchJfsBarscanForReconciliation(filters = {}) {
     const first = sorted[0] || {};
     const last = sorted[sorted.length - 1] || {};
     const scanTypes = sorted.map((row) => String(row.scanType || row.scanTypeName || row.operateScanType || '').trim()).filter(Boolean);
-    const hasUnload = scanTypes.some((value) => /bongkar|tiba|sampai|unload|arriv/i.test(value));
-    const stuck = stuckMap.get(waybill);
+    const unloadRe = /bongkar|tiba|sampai|unload|arriv/i;
+    const loadRe = /muat|kirim|load|send/i;
+    let lastUnloadIndex = -1;
+    let lastLoadIndex = -1;
+    scanTypes.forEach((value, idx) => {
+      if (unloadRe.test(value)) lastUnloadIndex = idx;
+      else if (loadRe.test(value)) lastLoadIndex = idx;
+    });
+    const hasUnload = transferCode
+      ? lastUnloadIndex !== -1
+      : (lastLoadIndex !== -1 ? lastUnloadIndex >= lastLoadIndex : lastUnloadIndex !== -1);
+    const mainCandidate = String(first.subbillCode || last.subbillCode || (/^\d{15}$/.test(waybill) ? waybill.slice(0, 12) : '')).trim();
+    const mainWaybill = mainCandidate && mainCandidate !== waybill ? mainCandidate : '';
+    const subKoliLabel = /^\d{15}$/.test(waybill) ? String(parseInt(waybill.slice(12, 15), 10)) : '';
+    const stuck = stuckMap.get(waybill) || (mainWaybill ? stuckMap.get(mainWaybill) : null);
 
     const status = stuck ? 'cocok_jfs_fifo' : 'jfs_saja';
 
     reconciliation.push({
       waybill,
+      mainWaybill,
+      subKoliLabel,
       status,
       hasUnload,
       scanCount: sorted.length,
@@ -570,7 +621,7 @@ async function fetchJfsBarscanForReconciliation(filters = {}) {
       lastScan: last.scanDate || last.operateScanTime || last.scanTime || '',
       origin: first.inputDept || first.sendSite || first.outletName || first.sendSiteName || first.operateSiteName || first.scanSite || '',
       destination: (hasUnload ? (last.inputDept || last.upOrNextStation) : (last.upOrNextStation || last.inputDept)) || last.reachAddressName || last.destinationSiteName || last.nextSiteName || '',
-      transferCode: first.transferCode || last.transferCode || first.loadTaskNo || first.resiTaskNo || transferCode,
+      transferCode: last.transferCode || first.transferCode || first.loadTaskNo || first.resiTaskNo || transferCode,
       namaBarang: stuck?.nama_barang || first.goodsName || last.goodsName || first.goodsNameDesc || '-',
       weight: stuck?.weight || first.weight || last.weight || '0',
       packageNumber: stuck?.package_number || first.piece || last.piece || first.packageNumber || first.koli || '1',
@@ -591,19 +642,14 @@ async function fetchJfsBarscanForReconciliation(filters = {}) {
     return result;
   }, { total: 0, matched: 0, jfsOnly: 0, unloaded: 0, notUnloaded: 0 });
 
-  const result = {
+  return {
     success: true,
     filters: { beginDate, endDate, scanSite, transferCode, waybillNo },
+    totalApiRecords: total,
     totalFetched: records.length,
     summary,
     records: reconciliation,
   };
-  reconcileCache.set(cacheKey, { createdAt: Date.now(), result });
-  if (reconcileCache.size > 100) {
-    const oldestKey = reconcileCache.keys().next().value;
-    reconcileCache.delete(oldestKey);
-  }
-  return result;
 }
 
 async function syncJfsWaybillsToMonitoring(rows, actor = null) {
