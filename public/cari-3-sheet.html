@@ -247,6 +247,84 @@
     }
     .toast.show { opacity: 1; transform: translateY(0); }
 
+    /* Modal Live Sync GitHub */
+    .modal-backdrop {
+      position: fixed; inset: 0; z-index: 100;
+      background: rgba(3, 7, 18, 0.78);
+      backdrop-filter: blur(8px);
+      display: none; align-items: center; justify-content: center;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      width: 100%; max-width: 520px;
+      background: linear-gradient(180deg, #111827, #0b0f17);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 16px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65), 0 0 32px rgba(56, 189, 248, 0.12);
+      overflow: hidden;
+      animation: modalIn 0.2s ease-out;
+    }
+    @keyframes modalIn {
+      from { opacity: 0; transform: translateY(12px) scale(0.97); }
+      to   { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .modal-head {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 16px 18px; border-bottom: 1px solid var(--border);
+      background: rgba(56, 189, 248, 0.05);
+    }
+    .modal-title { font-size: 0.98rem; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+    .modal-sub { font-size: 0.74rem; color: var(--muted); margin-top: 2px; }
+    .modal-body { padding: 16px 18px; display: flex; flex-direction: column; gap: 14px; }
+    .progress-track {
+      width: 100%; height: 8px; border-radius: 999px;
+      background: #1e293b; overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%; width: 6%; border-radius: 999px;
+      background: linear-gradient(90deg, #38bdf8, #22c55e);
+      transition: width 0.4s ease;
+    }
+    .sync-meta {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 0.78rem; color: var(--muted);
+    }
+    .gh-steps { display: flex; flex-direction: column; gap: 8px; max-height: 290px; overflow-y: auto; }
+    .gh-step {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 10px 12px; border-radius: 10px;
+      background: var(--surface-2); border: 1px solid var(--border);
+      font-size: 0.82rem;
+    }
+    .gh-step.running { border-color: rgba(56, 189, 248, 0.5); background: rgba(56, 189, 248, 0.08); }
+    .gh-step.success { border-color: rgba(34, 197, 94, 0.35); }
+    .gh-step.failure { border-color: rgba(239, 68, 68, 0.45); background: rgba(239, 68, 68, 0.08); }
+    .gh-step-left { display: flex; align-items: center; gap: 10px; font-weight: 500; }
+    .gh-icon {
+      width: 20px; height: 20px; border-radius: 50%;
+      display: grid; place-items: center; font-size: 0.72rem; flex-shrink: 0;
+      background: #1e293b; color: var(--muted);
+    }
+    .gh-step.running .gh-icon {
+      border: 2px solid rgba(56, 189, 248, 0.3); border-top-color: #38bdf8;
+      background: transparent; animation: spin 0.8s linear infinite;
+    }
+    .gh-step.success .gh-icon { background: rgba(34, 197, 94, 0.2); color: #4ade80; }
+    .gh-step.failure .gh-icon { background: rgba(239, 68, 68, 0.2); color: #f87171; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .gh-status-txt { font-size: 0.72rem; color: var(--muted-2); text-transform: capitalize; }
+    .modal-foot {
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      padding: 13px 18px; border-top: 1px solid var(--border); background: rgba(15, 23, 42, 0.5);
+    }
+    .btn-link {
+      text-decoration: none; display: inline-flex; align-items: center; gap: 6px;
+      padding: 8px 13px; border-radius: 10px; font-size: 0.8rem; font-weight: 600;
+      background: var(--surface-2); border: 1px solid var(--border); color: var(--text);
+    }
+    .btn-link:hover { border-color: var(--accent); color: var(--accent); }
+
     @media (max-width: 900px) { .steps { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
     @media (max-width: 680px) {
       .grid-filters, .steps { grid-template-columns: 1fr; }
@@ -380,6 +458,31 @@
     </section>
   </div>
 
+  <!-- Popup Live Sync GitHub Actions -->
+  <div id="syncModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-head">
+        <div>
+          <div class="modal-title"><span id="syncHeadIcon">⚡</span> Live Sync BigQuery</div>
+          <div id="syncSub" class="modal-sub">Menghubungkan ke GitHub Actions...</div>
+        </div>
+        <button id="btnCloseSync" class="btn-ghost" type="button" style="padding:6px 10px;">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="progress-track"><div id="syncProgress" class="progress-fill"></div></div>
+        <div class="sync-meta">
+          <span id="syncBadge">Menyiapkan workflow...</span>
+          <strong id="syncTimer" style="color:var(--text);">00:00</strong>
+        </div>
+        <div id="ghSteps" class="gh-steps"></div>
+      </div>
+      <div class="modal-foot">
+        <a id="btnOpenGh" class="btn-link" href="https://github.com/cuppliezdigital/cari-resi-bq-sync/actions" target="_blank" rel="noopener">↗ Buka di GitHub</a>
+        <button id="btnDoneSync" class="btn-primary" type="button">Tutup</button>
+      </div>
+    </div>
+  </div>
+
   <div id="toast" class="toast"></div>
 
   <script>
@@ -423,6 +526,98 @@
     let sedangMencari = false;
     let timerId = null;
 
+    // Live Sync Modal state
+    let syncPollTimer = null;
+    let syncClockTimer = null;
+    const syncModal = document.getElementById('syncModal');
+    const syncSub = document.getElementById('syncSub');
+    const syncHeadIcon = document.getElementById('syncHeadIcon');
+    const syncProgress = document.getElementById('syncProgress');
+    const syncBadge = document.getElementById('syncBadge');
+    const syncTimer = document.getElementById('syncTimer');
+    const ghStepsEl = document.getElementById('ghSteps');
+    const btnOpenGh = document.getElementById('btnOpenGh');
+
+    function tutupSyncModal() {
+      syncModal.classList.remove('open');
+      clearInterval(syncPollTimer);
+      clearInterval(syncClockTimer);
+    }
+    document.getElementById('btnCloseSync').addEventListener('click', tutupSyncModal);
+    document.getElementById('btnDoneSync').addEventListener('click', tutupSyncModal);
+
+    function formatDurasi(detik) {
+      const m = String(Math.floor(detik / 60)).padStart(2, '0');
+      const s = String(detik % 60).padStart(2, '0');
+      return `${m}:${s}`;
+    }
+
+    function renderGhSteps(steps) {
+      if (!Array.isArray(steps) || !steps.length) {
+        ghStepsEl.innerHTML = '<div class="gh-step"><div class="gh-step-left"><span class="gh-icon">…</span><span>Menunggu GitHub menyiapkan runner ubuntu-latest...</span></div></div>';
+        return;
+      }
+      ghStepsEl.innerHTML = steps.map(s => {
+        let cls = '', icon = '•', label = 'Menunggu';
+        if (s.status === 'in_progress') {
+          cls = 'running'; icon = ''; label = 'Berjalan';
+        } else if (s.status === 'completed' && s.conclusion === 'success') {
+          cls = 'success'; icon = '✓'; label = 'Selesai';
+        } else if (s.status === 'completed' && s.conclusion === 'failure') {
+          cls = 'failure'; icon = '✕'; label = 'Gagal';
+        } else if (s.conclusion === 'skipped') {
+          label = 'Dilewati';
+        }
+        return `
+          <div class="gh-step ${cls}">
+            <div class="gh-step-left">
+              <span class="gh-icon">${icon}</span>
+              <span>${s.name}</span>
+            </div>
+            <span class="gh-status-txt">${label}</span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function pollSyncStatus(baseUrl) {
+      try {
+        const resp = await fetch(`${baseUrl}?action=sync_status`);
+        const d = await resp.json();
+        if (!d.ok) return;
+
+        if (d.html_url) btnOpenGh.href = d.html_url;
+        syncSub.textContent = `Run #${d.run_number} • ${d.status.replace('_', ' ')}`;
+        renderGhSteps(d.steps);
+
+        const total = (d.steps || []).length || 1;
+        const done = (d.steps || []).filter(s => s.status === 'completed').length;
+        const pct = d.status === 'completed' ? 100 : Math.max(10, Math.round((done / total) * 100));
+        syncProgress.style.width = `${pct}%`;
+
+        if (d.status === 'completed') {
+          clearInterval(syncPollTimer);
+          clearInterval(syncClockTimer);
+          if (d.conclusion === 'success') {
+            syncHeadIcon.textContent = '✅';
+            syncBadge.textContent = 'Sync selesai! Data terbaru sudah masuk ke BigQuery.';
+            syncBadge.style.color = '#4ade80';
+            showToast('Sync BigQuery selesai!');
+          } else {
+            syncHeadIcon.textContent = '❌';
+            syncBadge.textContent = `Workflow selesai dengan status: ${d.conclusion}`;
+            syncBadge.style.color = '#f87171';
+          }
+        } else {
+          syncHeadIcon.textContent = '⚡';
+          syncBadge.style.color = '';
+          syncBadge.textContent = d.status === 'queued' ? 'Dalam antrean GitHub...' : 'Sedang menyinkronkan 4 sumber...';
+        }
+      } catch (e) {
+        // biarkan polling lanjut
+      }
+    }
+
     el.url.value = localStorage.getItem(KEY_URL) || DEFAULT_URL;
     renderHistory();
 
@@ -446,18 +641,41 @@
         showToast('Isi URL Web App terlebih dahulu.');
         return;
       }
-      el.btnSyncData.disabled = true;
-      el.btnSyncData.textContent = 'Memulai sync...';
+
+      syncModal.classList.add('open');
+      syncHeadIcon.textContent = '⚡';
+      syncSub.textContent = 'Mengirim perintah trigger...';
+      syncBadge.textContent = 'Menghubungkan ke GitHub Actions...';
+      syncBadge.style.color = '';
+      syncProgress.style.width = '5%';
+      syncTimer.textContent = '00:00';
+      ghStepsEl.innerHTML = '';
+
+      const t0 = Date.now();
+      clearInterval(syncClockTimer);
+      syncClockTimer = setInterval(() => {
+        syncTimer.textContent = formatDurasi(Math.floor((Date.now() - t0) / 1000));
+      }, 1000);
+
       try {
         const resp = await fetch(`${baseUrl}?action=sync`);
         const data = await resp.json();
-        showToast(data.pesan || (data.ok ? 'Sync dimulai!' : 'Gagal memulai sync.'));
-        el.statusLog.textContent = data.pesan || el.statusLog.textContent;
+        if (!data.ok) {
+          syncBadge.textContent = data.pesan || 'Gagal memulai sync.';
+          syncBadge.style.color = '#f87171';
+          clearInterval(syncClockTimer);
+          return;
+        }
+        el.statusLog.textContent = 'Sync sedang berjalan di GitHub Actions...';
+        setTimeout(() => {
+          pollSyncStatus(baseUrl);
+          clearInterval(syncPollTimer);
+          syncPollTimer = setInterval(() => pollSyncStatus(baseUrl), 4000);
+        }, 2500);
       } catch (err) {
-        showToast(`Gagal koneksi sync (${err.message})`);
-      } finally {
-        el.btnSyncData.disabled = false;
-        el.btnSyncData.textContent = '↻ Update Data';
+        syncBadge.textContent = `Gagal koneksi (${err.message})`;
+        syncBadge.style.color = '#f87171';
+        clearInterval(syncClockTimer);
       }
     });
 
