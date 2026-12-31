@@ -347,6 +347,7 @@
         </div>
       </div>
       <div class="btn-group">
+        <button id="btnCekStatus" class="btn-ghost" type="button" title="Cek status sync terakhir tanpa trigger ulang">◎ Cek Status</button>
         <button id="btnSyncData" type="button">↻ Update Data</button>
         <button id="btnToggleUrl" class="btn-ghost" type="button">⚙ Endpoint</button>
       </div>
@@ -493,6 +494,7 @@
 
     const el = {
       settingsPanel: document.getElementById('settingsPanel'),
+      btnCekStatus: document.getElementById('btnCekStatus'),
       btnSyncData: document.getElementById('btnSyncData'),
       btnToggleUrl: document.getElementById('btnToggleUrl'),
       url: document.getElementById('webAppUrl'),
@@ -584,7 +586,7 @@
       try {
         const resp = await fetch(`${baseUrl}?action=sync_status`);
         const d = await resp.json();
-        if (!d.ok) return;
+        if (!d.ok) return null;
 
         if (d.html_url) btnOpenGh.href = d.html_url;
         syncSub.textContent = `Run #${d.run_number} • ${d.status.replace('_', ' ')}`;
@@ -613,8 +615,10 @@
           syncBadge.style.color = '';
           syncBadge.textContent = d.status === 'queued' ? 'Dalam antrean GitHub...' : 'Sedang menyinkronkan 4 sumber...';
         }
+        return d.status;
       } catch (e) {
         // biarkan polling lanjut
+        return null;
       }
     }
 
@@ -676,6 +680,32 @@
         syncBadge.textContent = `Gagal koneksi (${err.message})`;
         syncBadge.style.color = '#f87171';
         clearInterval(syncClockTimer);
+      }
+    });
+
+    el.btnCekStatus.addEventListener('click', async () => {
+      const baseUrl = el.url.value.trim();
+      if (!baseUrl) {
+        el.settingsPanel.classList.add('open');
+        showToast('Isi URL Web App terlebih dahulu.');
+        return;
+      }
+
+      clearInterval(syncPollTimer);
+      clearInterval(syncClockTimer);
+
+      syncModal.classList.add('open');
+      syncHeadIcon.textContent = '◎';
+      syncSub.textContent = 'Mengambil status run terbaru...';
+      syncBadge.textContent = 'Mengecek GitHub Actions tanpa trigger ulang...';
+      syncBadge.style.color = '';
+      syncProgress.style.width = '10%';
+      syncTimer.textContent = '--:--';
+      ghStepsEl.innerHTML = '';
+
+      const status = await pollSyncStatus(baseUrl);
+      if (status && status !== 'completed' && syncModal.classList.contains('open')) {
+        syncPollTimer = setInterval(() => pollSyncStatus(baseUrl), 4000);
       }
     });
 
